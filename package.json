@@ -1,0 +1,18 @@
+{
+  "name": "ohmegle-backend",
+  "version": "1.0.0",
+  "description": "Omegle-like chat app with geo-proximity based matchmaking",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "iovalkey": "^0.2.0",
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
