@@ -48,14 +48,16 @@ async function onJoin(socketId, data, clients) {
   }
 
   if (peerId) {
-    const peer = clients.get(peerId);
+    let peer = clients.get(peerId);
     if (!peer) {
       // Peer disconnected while queued – try again as global fallback
       peerId = await findGlobalMatch(socketId);
-      if (!peerId) {
-        client.ws.send(JSON.stringify({ type: 'waiting' }));
-        return;
-      }
+      peer = peerId ? clients.get(peerId) : null;
+    }
+
+    if (!peerId || !peer) {
+      client.ws.send(JSON.stringify({ type: 'waiting' }));
+      return;
     }
 
     // Link the two clients

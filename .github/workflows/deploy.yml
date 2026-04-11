@@ -9,6 +9,8 @@ jobs:
   build-and-push:
     name: Build Docker Image & Push to DockerHub
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout code
@@ -31,6 +33,8 @@ jobs:
     name: Deploy to EC2
     runs-on: ubuntu-latest
     needs: build-and-push   # only runs after image is pushed
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout code
