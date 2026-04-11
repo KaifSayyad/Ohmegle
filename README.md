@@ -1,2 +1,303 @@
 # Ohmegle
-Omegle like chatapp with geo-proximity based matchmaking feature
+
+Omegle-like chat app with **geo-proximity based matchmaking**. Users are matched with nearby strangers first; if no nearby match exists, they fall back to a global queue.
+
+---
+
+## Table of Contents
+
+1. [Architecture Overview](#architecture-overview)
+2. [Environment Variables](#environment-variables)
+3. [Local Development Setup](#local-development-setup)
+4. [GitHub Repository Setup](#github-repository-setup)
+5. [EC2 Instance Bootstrap](#ec2-instance-bootstrap)
+6. [First-Time SSL Certificate](#first-time-ssl-certificate)
+7. [CI/CD Pipeline (GitHub Actions)](#cicd-pipeline-github-actions)
+8. [Day-to-Day Workflow](#day-to-day-workflow)
+9. [WebSocket API Reference](#websocket-api-reference)
+10. [Certificate Auto-Renewal](#certificate-auto-renewal)
+
+---
+
+## Architecture Overview
+
+```
+Internet
+   │
+   ▼
+Nginx (:80/:443)  ──── Certbot (Let's Encrypt)
+   │
+   ▼  (proxy_pass, WebSocket upgrade)
+App (Node.js :3000)
+   │
+   ▼
+Valkey (Redis-compatible, :6379, internal only)
+```
+
+All four services run in an isolated Docker network (`ohmegle-net`).  
+**Only Nginx is exposed to the internet.** The app and Valkey are unreachable from outside.
+
+---
+
+## Environment Variables
+
+| Variable            | Default         | Description                                      |
+|---------------------|-----------------|--------------------------------------------------|
+| `PORT`              | `3000`          | Port the Node.js WebSocket server listens on     |
+| `VALKEY_HOST`       | `valkey`        | Valkey hostname (service name inside Docker)     |
+| `VALKEY_PORT`       | `6379`          | Valkey port                                      |
+| `VALKEY_VERSION`    | `7-alpine`      | Valkey Docker image tag                          |
+| `DOCKERHUB_USERNAME`| —               | Your DockerHub username (used in image tag)      |
+| `HTTP_PORT`         | `80`            | Host-side HTTP port binding for Nginx            |
+| `HTTPS_PORT`        | `443`           | Host-side HTTPS port binding for Nginx           |
+
+`docker compose` automatically reads variables from a file named `.env` in the same directory as `docker-compose.yml`.
+
+---
+
+## Local Development Setup
+
+### Prerequisites
+
+- [Docker Desktop](https://docs.docker.com/get-docker/) (includes Docker Compose)
+- [Node.js 20+](https://nodejs.org/) (only needed if running without Docker)
+- A DockerHub account
+
+### Steps
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/KaifSayyad/Ohmegle.git
+cd Ohmegle
+
+# 2. Install Node dependencies (optional – only for running outside Docker)
+npm install
+
+# 3. Create your local environment file
+#    dev.env is ignored by git; .env is what docker compose reads by default.
+cp dev.env .env
+# Open .env and set DOCKERHUB_USERNAME to your actual DockerHub username.
+```
+
+#### Option A – Run with Docker Compose (recommended)
+
+```bash
+# Build the image locally and start all services
+docker compose build
+docker compose up
+```
+
+The WebSocket server is now accessible at `ws://localhost:3000` (directly, bypassing Nginx locally).
+
+> **Note:** SSL/HTTPS is a production-only concern. For local dev, connect directly to port 3000.
+
+#### Option B – Run Node directly (no Docker)
+
+You need a local Valkey or Redis instance running on `127.0.0.1:6379`.
+
+```bash
+# Start Valkey only via Docker
+docker compose up -d valkey
+
+# Run the app
+node src/server.js
+# or with PM2:
+npx pm2 start pm2.config.js
+```
+
+---
+
+## GitHub Repository Setup
+
+### 1. Fork / push the repository
+
+Push to a repository you own on GitHub. The CI/CD pipeline triggers on every push to `main`.
+
+### 2. Add GitHub Secrets
+
+Go to **Settings → Secrets and variables → Actions → New repository secret** and add:
+
+| Secret Name          | Value                                                                    |
+|----------------------|--------------------------------------------------------------------------|
+| `DOCKERHUB_USERNAME` | Your DockerHub username                                                  |
+| `DOCKERHUB_TOKEN`    | DockerHub access token – generate at hub.docker.com → Account Settings → Security |
+| `EC2_HOST`           | EC2 public IP address or domain name                                     |
+| `EC2_SSH_KEY`        | Full contents of the `.pem` private key file used to SSH into EC2        |
+| `APP_PORT`           | `3000` (or your custom port)                                             |
+| `VALKEY_PORT`        | `6379` (or your custom port)                                             |
+
+> The deploy workflow writes these secrets into a `.env` file on the EC2 server before starting Docker Compose, so **no secrets are baked into images or committed to the repository**.
+
+---
+
+## EC2 Instance Bootstrap
+
+Run these commands **once** on a fresh Ubuntu EC2 instance.
+
+### 1. Connect to the instance
+
+```bash
+ssh -i your-key.pem ubuntu@<EC2_PUBLIC_IP>
+```
+
+### 2. Install Docker
+
+```bash
+curl -fsSL https://get.docker.com | sh
+sudo usermod -aG docker ubuntu
+newgrp docker
+```
+
+### 3. Install Docker Compose plugin
+
+```bash
+sudo apt update && sudo apt install -y docker-compose-plugin
+```
+
+### 4. Create the directory structure
+
+```bash
+mkdir -p ~/ohmegle-backend/nginx
+mkdir -p ~/ohmegle-backend/certbot/conf
+mkdir -p ~/ohmegle-backend/certbot/www
+```
+
+### 5. Open firewall ports
+
+In the AWS Console → EC2 → Security Groups, ensure the instance's security group allows:
+
+| Port | Protocol | Source    |
+|------|----------|-----------|
+| 22   | TCP      | Your IP   |
+| 80   | TCP      | 0.0.0.0/0 |
+| 443  | TCP      | 0.0.0.0/0 |
+
+---
+
+## First-Time SSL Certificate
+
+These steps run **once** on the EC2 instance, before the full stack is started.
+
+> Make sure your domain's DNS A record points to the EC2 public IP before running certbot.
+
+```bash
+cd ~/ohmegle-backend
+
+# Start Nginx (HTTP only) so Certbot can complete the ACME challenge
+docker compose up -d nginx
+
+# Request the certificate
+docker compose run --rm certbot certonly \
+  --webroot \
+  --webroot-path=/var/www/certbot \
+  -d ohmegle.in \
+  -d www.ohmegle.in \
+  --email your@email.com \
+  --agree-tos \
+  --no-eff-email
+
+# Bring the full stack up
+docker compose up -d
+```
+
+---
+
+## CI/CD Pipeline (GitHub Actions)
+
+The workflow at `.github/workflows/deploy.yml` runs automatically on every push to `main`.
+
+### What it does
+
+```
+Push to main
+    │
+    ▼
+[build-and-push job]
+    ├── Checkout code
+    ├── Log in to DockerHub
+    └── Build & push image → DockerHub (DOCKERHUB_USERNAME/ohmegle-backend:latest)
+    │
+    ▼  (needs: build-and-push)
+[deploy job]
+    ├── Checkout code
+    ├── SCP docker-compose.yml + nginx/nginx.conf → EC2
+    ├── SSH into EC2
+    │     ├── Write .env from GitHub Secrets
+    │     ├── docker compose pull app
+    │     ├── docker compose up -d --no-deps app   ← zero-downtime rolling restart
+    │     └── docker image prune -f
+```
+
+**Zero-downtime:** Only the `app` container is restarted. Nginx and Valkey keep running throughout.
+
+---
+
+## Day-to-Day Workflow
+
+```bash
+# 1. Make code changes locally
+# 2. Test locally
+docker compose up --build
+
+# 3. Commit and push
+git add .
+git commit -m "feat: your change"
+git push origin main
+
+# 4. GitHub Actions automatically:
+#    - Builds a new Docker image
+#    - Pushes it to DockerHub
+#    - Deploys it to EC2
+
+# Total push-to-live time: ~2-3 minutes
+```
+
+---
+
+## WebSocket API Reference
+
+Connect to `wss://ohmegle.in` (production) or `ws://localhost:3000` (local dev).
+
+### Client → Server messages
+
+#### `join` — Enter the matchmaking queue
+
+```json
+{ "type": "join", "mode": "global" }
+```
+
+```json
+{ "type": "join", "mode": "proximity", "lat": 28.6139, "lon": 77.2090 }
+```
+
+#### `message` — Send a chat message to your partner
+
+```json
+{ "type": "message", "text": "Hello!" }
+```
+
+#### `next` — Skip current partner and find a new one
+
+```json
+{ "type": "next" }
+```
+
+### Server → Client messages
+
+| Message                          | Description                                       |
+|----------------------------------|---------------------------------------------------|
+| `{ "type": "waiting" }`          | You are in the queue, waiting for a partner       |
+| `{ "type": "matched" }`          | A partner has been found; chat can begin          |
+| `{ "type": "message", "text" }`  | Incoming message from your partner                |
+| `{ "type": "partner_disconnected" }` | Your partner left or pressed Next             |
+| `{ "type": "error", "message" }` | An error occurred (invalid JSON, bad coords, …)  |
+
+---
+
+## Certificate Auto-Renewal
+
+Add the following line to `crontab -e` on the EC2 instance to renew the certificate daily at 3:00 AM (certbot only renews if expiry is within 30 days):
+
+```cron
+0 3 * * * docker compose -f /home/ubuntu/ohmegle-backend/docker-compose.yml run --rm certbot renew --quiet && docker compose -f /home/ubuntu/ohmegle-backend/docker-compose.yml exec nginx nginx -s reload
+```

@@ -1,19 +1,19 @@
 services:
 
   app:
-    image: YOUR_DOCKERHUB_USERNAME/ohmegle-backend:latest
+    image: ${DOCKERHUB_USERNAME}/ohmegle-backend:latest
     restart: always
     environment:
-      - PORT=3000
-      - VALKEY_HOST=valkey
-      - VALKEY_PORT=6379
+      - PORT=${PORT:-3000}
+      - VALKEY_HOST=${VALKEY_HOST:-valkey}
+      - VALKEY_PORT=${VALKEY_PORT:-6379}
     depends_on:
       - valkey
     networks:
       - ohmegle-net
 
   valkey:
-    image: valkey/valkey:7-alpine
+    image: valkey/valkey:${VALKEY_VERSION:-7-alpine}
     restart: always
     volumes:
       - valkey-data:/data
@@ -24,8 +24,8 @@ services:
     image: nginx:alpine
     restart: always
     ports:
-      - "80:80"
-      - "443:443"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - ./certbot/conf:/etc/letsencrypt:ro
