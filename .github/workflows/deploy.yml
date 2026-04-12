@@ -70,6 +70,6 @@ jobs:
             HTTPS_PORT=443
             ENVEOF
 
-            docker compose pull app
-            docker compose up -d --no-deps app
-            docker image prune -f
+            docker-compose pull app
+            docker-compose up -d --no-deps app
+            docker-image prune -f
