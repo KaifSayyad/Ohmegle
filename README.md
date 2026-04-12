@@ -184,18 +184,19 @@ These steps run **once** on the EC2 instance, before the full stack is started.
 cd ~/ohmegle-backend
 
 # Start Nginx (HTTP only) so Certbot can complete the ACME challenge
-docker compose up -d nginx
+docker-compose up -d nginx
 
 # Request the certificate
-docker compose run --rm certbot certonly \
+docker-compose run --rm certbot certonly \
   --webroot \
   --webroot-path=/var/www/certbot \
   -d ohmegle.in \
   -d www.ohmegle.in \
-  --email your@email.com \
+  --email rottennick25@gmail.com \
   --agree-tos \
   --no-eff-email
 
+certbot certonly --manual --preferred-challenges=dns --key-size 4096 -d ohme.com -d www.ohmegle.com
 # Bring the full stack up
 docker compose up -d
 ```
