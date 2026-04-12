@@ -1,7 +1,7 @@
 services:
 
   app:
-    image: ${DOCKERHUB_USERNAME}/ohmegle-backend:${TAG_DATE}
+    image: ${DOCKERHUB_USERNAME}/ohmegle-backend:latest
     restart: always
     environment:
       - PORT=${PORT:-3000}
