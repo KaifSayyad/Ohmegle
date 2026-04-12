@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ohmegle WS Tester</title>
+  <style>
+    body { font-family: monospace; max-width: 640px; margin: 2rem auto; padding: 0 1rem; }
+    h2   { margin-bottom: .5rem; }
+    #log { background: #111; color: #0f0; padding: 1rem; height: 260px;
+           overflow-y: auto; border-radius: 6px; white-space: pre-wrap; }
+    .controls { display: flex; gap: .5rem; margin: .75rem 0; flex-wrap: wrap; }
+    input[type=text] { flex: 1; padding: .4rem .6rem; font-family: monospace; }
+    button { padding: .4rem .9rem; cursor: pointer; }
+    label  { font-size: .85rem; }
+    #status { font-weight: bold; margin-bottom: .5rem; }
+  </style>
+</head>
+<body>
+  <h2>Ohmegle WebSocket Tester</h2>
+
+  <div>
+    <label>Server URL: </label>
+    <input id="url" type="text" value="ws://localhost:3000" style="width:280px" />
+  </div>
+  <br/>
+
+  <div>
+    Mode:
+    <label><input type="radio" name="mode" value="global" checked /> Global</label>
+    &nbsp;
+    <label><input type="radio" name="mode" value="proximity" /> Proximity</label>
+    &nbsp;
+    Lat: <input id="lat" type="text" value="19.076" style="width:70px" />
+    Lon: <input id="lon" type="text" value="72.877" style="width:70px" />
+  </div>
+  <br/>
+
+  <div class="controls">
+    <button id="btnConnect">Connect</button>
+    <button id="btnDisconnect" disabled>Disconnect</button>
+    <button id="btnNext" disabled>Next (skip partner)</button>
+  </div>
+
+  <div id="status">● Disconnected</div>
+  <div id="log"></div>
+
+  <div class="controls">
+    <input id="msgInput" type="text" placeholder="Type a message…" disabled />
+    <button id="btnSend" disabled>Send</button>
+  </div>
+
+  <script>
+    let ws = null;
+
+    const $ = id => document.getElementById(id);
+    const log = (msg, color) => {
+      const el = $('log');
+      const line = document.createElement('span');
+      if (color) line.style.color = color;
+      line.textContent = `[${new Date().toISOString().slice(11,23)}] ${msg}\n`;
+      el.appendChild(line);
+      el.scrollTop = el.scrollHeight;
+    };
+
+    $('btnConnect').addEventListener('click', () => {
+      const url  = $('url').value.trim();
+      const mode = document.querySelector('input[name=mode]:checked').value;
+      const lat  = parseFloat($('lat').value);
+      const lon  = parseFloat($('lon').value);
+
+      log(`Connecting to ${url} …`, '#aaa');
+      ws = new WebSocket(url);
+
+      ws.onopen = () => {
+        log('✔ WebSocket OPEN (101 Switching Protocols)', '#0f0');
+        $('status').textContent = '● Connected – waiting for partner…';
+        $('status').style.color = 'orange';
+        $('btnConnect').disabled    = true;
+        $('btnDisconnect').disabled = false;
+        $('btnNext').disabled       = false;
+
+        const payload = mode === 'proximity'
+          ? { type: 'join', mode: 'proximity', lat, lon }
+          : { type: 'join', mode: 'global' };
+
+        ws.send(JSON.stringify(payload));
+        log(`→ sent: ${JSON.stringify(payload)}`, '#8bf');
+      };
+
+      ws.onmessage = ({ data }) => {
+        log(`← recv: ${data}`, '#ff8');
+        try {
+          const msg = JSON.parse(data);
+          if (msg.type === 'matched') {
+            $('status').textContent = '● Matched with a partner 🎉';
+            $('status').style.color = '#0f0';
+            $('msgInput').disabled  = false;
+            $('btnSend').disabled   = false;
+          } else if (msg.type === 'waiting') {
+            $('status').textContent = '● In queue – waiting for partner…';
+            $('status').style.color = 'orange';
+          } else if (msg.type === 'partner_disconnected') {
+            $('status').textContent = '● Partner disconnected';
+            $('status').style.color = 'red';
+            $('msgInput').disabled  = true;
+            $('btnSend').disabled   = true;
+          } else if (msg.type === 'message') {
+            log(`💬 Partner: ${msg.text}`, '#fff');
+          } else if (msg.type === 'error') {
+            log(`✖ Server error: ${msg.message}`, '#f55');
+          }
+        } catch {}
+      };
+
+      ws.onerror = (e) => {
+        log(`✖ WebSocket ERROR – check server/URL`, '#f55');
+        console.error(e);
+      };
+
+      ws.onclose = ({ code, reason }) => {
+        log(`✖ WebSocket CLOSED (code=${code} reason="${reason || 'none'}")`, '#f88');
+        $('status').textContent = '● Disconnected';
+        $('status').style.color = '';
+        $('btnConnect').disabled    = false;
+        $('btnDisconnect').disabled = true;
+        $('btnNext').disabled       = true;
+        $('msgInput').disabled      = true;
+        $('btnSend').disabled       = true;
+        ws = null;
+      };
+    });
+
+    $('btnDisconnect').addEventListener('click', () => ws && ws.close());
+
+    $('btnNext').addEventListener('click', () => {
+      if (!ws) return;
+      ws.send(JSON.stringify({ type: 'next' }));
+      log('→ sent: {"type":"next"}', '#8bf');
+      $('msgInput').disabled = true;
+      $('btnSend').disabled  = true;
+    });
+
+    $('btnSend').addEventListener('click', sendMsg);
+    $('msgInput').addEventListener('keydown', e => e.key === 'Enter' && sendMsg());
+
+    function sendMsg() {
+      const text = $('msgInput').value.trim();
+      if (!text || !ws) return;
+      ws.send(JSON.stringify({ type: 'message', text }));
+      log(`→ You: ${text}`, '#8bf');
+      $('msgInput').value = '';
+    }
+  </script>
+</body>
+</html>
