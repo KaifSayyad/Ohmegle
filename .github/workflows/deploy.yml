@@ -88,3 +88,39 @@ jobs:
             docker-compose pull app nginx valkey
             docker-compose up -d --remove-orphans
             docker image prune -f
+
+  notify:
+    name: Telegram notification
+    runs-on: ubuntu-latest
+    needs: [build-and-push, deploy]
+    if: always()
+    permissions:
+      contents: read
+
+    steps:
+      - name: Determine overall status
+        id: overall
+        env:
+          NEEDS_JSON: ${{ toJSON(needs.*.result) }}
+        run: |
+          if echo "$NEEDS_JSON" | grep -q '"failure"'; then
+            echo "status=❌ Failed" >> "$GITHUB_OUTPUT"
+          elif echo "$NEEDS_JSON" | grep -q '"cancelled"'; then
+            echo "status=⚠️ Cancelled" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=✅ Success" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Send Telegram notification
+        uses: appleboy/telegram-action@v1.0.0
+        with:
+          token: ${{ secrets.TELEGRAM_TOKEN }}
+          to: ${{ secrets.TELEGRAM_TO }}
+          format: markdown
+          message: |
+            *GitHub Actions*
+            📋 *Workflow:* `${{ github.workflow }}`
+            📌 *Status:* ${{ steps.overall.outputs.status }}
+            🔀 *Ref:* `${{ github.ref_name }}`
+            👤 *Triggered by:* `${{ github.actor }}`
+            🔗 [View Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
