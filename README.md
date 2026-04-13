@@ -214,6 +214,8 @@ docker compose run --rm certbot certonly \
 docker compose up -d
 ```
 
+> Nginx now redirects HTTP to HTTPS and terminates TLS on port 443 using the certificates mounted at `/etc/letsencrypt/live/ohmegle.in/` (from `certbot/conf`). If you issued a certificate for a different domain, update `server_name` and the certificate paths in `nginx/nginx.conf` accordingly.
+
 ---
 
 ## CI/CD Pipeline (GitHub Actions)
