@@ -20,7 +20,7 @@ interface ChatEntry {
   styleUrl: './app.component.css'
 })
 export class AppComponent implements OnDestroy {
-  title = 'Ohmegle';
+  title = 'LiveState';
   serverUrl = this.buildDefaultUrl();
   mode: 'global' | 'proximity' = 'global';
   lat = 19.076;
@@ -245,7 +245,10 @@ export class AppComponent implements OnDestroy {
 
   private buildDefaultUrl(): string {
     const isLocal = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-    const wsProtocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    return isLocal ? 'ws://localhost:3000' : `${wsProtocol}://${window.location.host}/ws`;
+    if (isLocal) {
+      return 'ws://localhost:3000';
+    }
+
+    return 'wss://ohmegle.in/chat';
   }
 }

@@ -2,8 +2,6 @@ services:
   app:
     image: ${DOCKERHUB_USERNAME}/ohmegle-backend:latest
     restart: always
-    ports:
-     - 3000:3000
     environment:
       - PORT=${PORT:-3000}
       - VALKEY_HOST=${VALKEY_HOST:-valkey}
