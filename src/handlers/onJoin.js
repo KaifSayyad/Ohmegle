@@ -2,6 +2,7 @@
 
 const { findProximityMatch } = require('../matchmaking/proximity');
 const { findGlobalMatch } = require('../matchmaking/global');
+const { recordJoin, recordWaiting, recordMatch } = require('../analytics');
 
 /**
  * Handle a new WebSocket connection.
@@ -41,8 +42,13 @@ async function onJoin(socketId, data, clients) {
 
     client.lat = lat;
     client.lon = lon;
+  }
 
-    peerId = await findProximityMatch(socketId, lat, lon);
+  client.queueJoinedAt = Date.now();
+  recordJoin(socketId, mode);
+
+  if (mode === 'proximity') {
+    peerId = await findProximityMatch(socketId, client.lat, client.lon);
   } else {
     peerId = await findGlobalMatch(socketId);
   }
@@ -57,6 +63,7 @@ async function onJoin(socketId, data, clients) {
 
     if (!peerId || !peer) {
       client.ws.send(JSON.stringify({ type: 'waiting' }));
+      recordWaiting(socketId, mode);
       return;
     }
 
@@ -64,11 +71,22 @@ async function onJoin(socketId, data, clients) {
     client.partnerId = peerId;
     peer.partnerId = socketId;
 
+    const matchedAt = Date.now();
+    const clientWait = client.queueJoinedAt ? matchedAt - client.queueJoinedAt : undefined;
+    const peerWait = peer.queueJoinedAt ? matchedAt - peer.queueJoinedAt : undefined;
+
+    client.lastMatchedAt = matchedAt;
+    peer.lastMatchedAt = matchedAt;
+
+    recordMatch(socketId, peerId, mode, clientWait);
+    recordMatch(peerId, socketId, peer.mode || mode, peerWait);
+
     const matchPayload = JSON.stringify({ type: 'matched' });
     client.ws.send(matchPayload);
     peer.ws.send(matchPayload);
   } else {
     client.ws.send(JSON.stringify({ type: 'waiting' }));
+    recordWaiting(socketId, mode);
   }
 }
 

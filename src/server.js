@@ -4,6 +4,7 @@ const { WebSocketServer } = require('ws');
 const { createServer } = require('http');
 const { randomUUID } = require('crypto');
 
+const { buildMetricsPayload } = require('./analytics');
 const onJoin = require('./handlers/onJoin');
 const onMessage = require('./handlers/onMessage');
 const onNext = require('./handlers/onNext');
@@ -14,7 +15,22 @@ const PORT = parseInt(process.env.PORT || '3000', 10);
 // Map of socketId → { ws, partnerId, mode, lat, lon }
 const clients = new Map();
 
-const httpServer = createServer((_req, res) => {
+const httpServer = createServer(async (req, res) => {
+  const url = new URL(req.url || '/', 'http://localhost');
+
+  if (url.pathname === '/metrics') {
+    try {
+      const body = await buildMetricsPayload();
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.end(body);
+    } catch (err) {
+      console.error('[Metrics] failed to build payload', err);
+      res.writeHead(500, { 'Content-Type': 'text/plain' });
+      res.end('metrics_error 1\n');
+    }
+    return;
+  }
+
   res.writeHead(200, { 'Content-Type': 'text/plain' });
   res.end('Ohmegle backend is running.\n');
 });
@@ -23,7 +39,15 @@ const wss = new WebSocketServer({ server: httpServer, path: '/chat' });
 
 wss.on('connection', (ws) => {
   const socketId = randomUUID();
-  clients.set(socketId, { ws, partnerId: null, mode: null, lat: null, lon: null });
+  clients.set(socketId, {
+    ws,
+    partnerId: null,
+    mode: null,
+    lat: null,
+    lon: null,
+    queueJoinedAt: null,
+    lastMatchedAt: null
+  });
 
   console.log(`[WS] connected: ${socketId}`);
 

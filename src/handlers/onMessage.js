@@ -1,5 +1,7 @@
 'use strict';
 
+const { recordMessage } = require('../analytics');
+
 /**
  * Relay a chat message from one user to their matched partner.
  *
@@ -23,6 +25,7 @@ function onMessage(socketId, data, clients) {
   const text = typeof data.text === 'string' ? data.text.trim() : '';
   if (!text) return;
 
+  recordMessage(socketId, client.partnerId, client.mode);
   partner.ws.send(JSON.stringify({ type: 'message', text }));
 }
 
