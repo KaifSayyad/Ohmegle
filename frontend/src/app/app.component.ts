@@ -296,6 +296,6 @@ export class AppComponent implements OnInit, OnDestroy {
       return 'ws://localhost:3000';
     }
 
-    return 'wss://locahost/chat';
+    return 'wss://ohmegle.in/chat';
   }
 }
