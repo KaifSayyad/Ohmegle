@@ -1,132 +1,76 @@
-<div class="page-shell">
-  <div class="glow glow-a"></div>
-  <div class="glow glow-b"></div>
-
-  <header class="hero">
-    <div class="eyebrow">Realtime · Private · Geo-smart</div>
-    <div class="hero__headings">
-      <h1>Ohmegle</h1>
-      <p class="lede">
-        Meet strangers instantly with a proximity-aware queue powered by Valkey and WebSockets. No accounts, no baggage—just fast, secure conversations.
-      </p>
+<div class="page">
+  <header class="topbar card">
+    <div class="brand">
+      <span class="status-dot" [ngClass]="statusTone"></span>
+      <div>
+        <p class="brand-name">LiveState</p>
+        <p class="status-text">{{ statusLabel }}</p>
+      </div>
     </div>
 
-    <div class="hero__actions">
-      <button class="btn primary" (click)="connect()" [disabled]="isConnected">Go online</button>
-      <button class="btn ghost" (click)="disconnect()" [disabled]="!isConnected">Disconnect</button>
+    <div class="top-actions">
+      <button class="btn primary" (click)="connect()" [disabled]="status === 'connecting' || isConnected">
+        {{ status === 'connecting' ? 'Connecting…' : 'Go online' }}
+      </button>
+      <button class="btn ghost" (click)="disconnect()" [disabled]="status === 'offline'">Disconnect</button>
       <button class="btn subtle" (click)="nextPartner()" [disabled]="!isConnected">Skip &amp; find next</button>
-    </div>
-
-    <div class="hero__stats">
-      <div class="stat-card">
-        <div class="label">Live state</div>
-        <div class="value">
-          <span class="chip" [ngClass]="statusTone">{{ statusLabel }}</span>
-          <span class="muted" *ngIf="mode === 'proximity'">Proximity matching</span>
-          <span class="muted" *ngIf="mode === 'global'">Global queue</span>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="label">Backend</div>
-        <div class="value mono">{{ serverUrl }}</div>
-        <div class="muted tiny">WebSocket entrypoint served via nginx</div>
-      </div>
-      <div class="stat-card">
-        <div class="label">Chat posture</div>
-        <div class="value">No history • Partner swap ready</div>
-        <div class="muted tiny">Built for anonymous, one-off sessions</div>
-      </div>
     </div>
   </header>
 
-  <main class="grid">
-    <section class="card panel">
-      <div class="panel__header">
+  <section class="controls card">
+    <div class="mode-row">
+      <div class="mode-label">Queue</div>
+      <div class="radio-group">
+        <label class="radio">
+          <input type="radio" name="mode" value="global" [(ngModel)]="mode" />
+          <span>Global</span>
+        </label>
+        <label class="radio">
+          <input type="radio" name="mode" value="proximity" [(ngModel)]="mode" />
+          <span>Proximity</span>
+        </label>
+      </div>
+      <span class="hint" *ngIf="mode === 'global'">Fastest match worldwide.</span>
+      <span class="hint" *ngIf="mode === 'proximity'">Pairs by nearby 1° buckets.</span>
+    </div>
+
+    <div class="location-row" *ngIf="mode === 'proximity'">
+      <label>
+        <span class="muted tiny">Latitude</span>
+        <input type="number" step="0.00001" [(ngModel)]="lat" />
+      </label>
+      <label>
+        <span class="muted tiny">Longitude</span>
+        <input type="number" step="0.00001" [(ngModel)]="lon" />
+      </label>
+      <button class="link" type="button" (click)="useDeviceLocation()" [disabled]="locationBusy">
+        {{ locationBusy ? 'Locating…' : 'Use device location' }}
+      </button>
+    </div>
+  </section>
+
+  <main class="chat-shell">
+    <section class="chat card">
+      <div class="chat__header">
         <div>
-          <p class="micro">Connection</p>
-          <h2>Queue &amp; session controls</h2>
+          <p class="eyebrow">Conversation</p>
+          <h1>{{ title }}</h1>
         </div>
-        <span class="chip" [ngClass]="statusTone">{{ statusLabel }}</span>
-      </div>
-
-      <div class="field">
-        <label for="serverUrl">WebSocket URL</label>
-        <div class="input-row">
-          <input id="serverUrl" name="serverUrl" type="text" [(ngModel)]="serverUrl" placeholder="wss://ohmegle.in/ws" />
-        </div>
-      </div>
-
-      <div class="field">
-        <label>Mode</label>
-        <div class="mode-toggle">
-          <button type="button" class="pill" [class.active]="mode === 'global'" (click)="mode = 'global'">
-            🌍 Global queue
-          </button>
-          <button type="button" class="pill" [class.active]="mode === 'proximity'" (click)="mode = 'proximity'">
-            📡 Proximity
-          </button>
-        </div>
-        <p class="muted tiny">Proximity pairs by 1° lat/lon buckets. Global is fastest.</p>
-      </div>
-
-      <div class="field two-col" *ngIf="mode === 'proximity'">
-        <div>
-          <label for="lat">Latitude</label>
-          <input id="lat" name="lat" type="number" step="0.00001" [(ngModel)]="lat" />
-        </div>
-        <div>
-          <label for="lon">Longitude</label>
-          <input id="lon" name="lon" type="number" step="0.00001" [(ngModel)]="lon" />
-        </div>
-      </div>
-
-      <div class="inline-actions" *ngIf="mode === 'proximity'">
-        <button class="btn subtle" type="button" (click)="useDeviceLocation()" [disabled]="locationBusy">
-          {{ locationBusy ? 'Locating…' : 'Use my device location' }}
-        </button>
-        <span class="muted tiny">Location is never stored server-side.</span>
-      </div>
-
-      <div class="actions">
-        <button class="btn primary" type="button" (click)="connect()" [disabled]="status === 'connecting' || isConnected">
-          {{ status === 'connecting' ? 'Connecting…' : 'Connect & enter queue' }}
-        </button>
-        <button class="btn ghost" type="button" (click)="disconnect()" [disabled]="status === 'offline'">Disconnect</button>
-        <button class="btn subtle" type="button" (click)="nextPartner()" [disabled]="!isConnected">Skip partner</button>
-        <button class="btn subtle" type="button" (click)="clearLog()">Clear timeline</button>
-      </div>
-
-      <div class="callout warn" *ngIf="connectionError">
-        <strong>Heads up:</strong> {{ connectionError }}
-      </div>
-      <div class="callout muted" *ngIf="!connectionError">
-        Ohmegle uses raw WebSockets—no HTTP polling. Keep this tab open to stay in queue.
-      </div>
-    </section>
-
-    <section class="card chat">
-      <div class="panel__header">
-        <div>
-          <p class="micro">Live room</p>
-          <h2>Conversation timeline</h2>
-        </div>
-        <div class="chip" [ngClass]="statusTone">
-          {{ statusLabel }}
-        </div>
+        <div class="chip" [ngClass]="statusTone">{{ statusLabel }}</div>
       </div>
 
       <div class="chat__meta">
         <div>
           <p class="muted tiny">Mode</p>
-          <p class="mono">{{ mode === 'global' ? 'Global' : 'Proximity' }}</p>
+          <p class="value">{{ mode === 'global' ? 'Global' : 'Proximity' }}</p>
         </div>
         <div>
           <p class="muted tiny">Partner</p>
-          <p>{{ hasPartner ? 'Connected' : 'Waiting' }}</p>
+          <p class="value">{{ hasPartner ? 'Connected' : 'Waiting' }}</p>
         </div>
         <div>
           <p class="muted tiny">Queue</p>
-          <p>{{ status === 'queued' ? 'Searching…' : status === 'matched' ? 'Locked in' : 'Offline' }}</p>
+          <p class="value">{{ status === 'queued' ? 'Searching' : status === 'matched' ? 'Matched' : 'Offline' }}</p>
         </div>
       </div>
 
@@ -139,7 +83,7 @@
           <p>{{ entry.text }}</p>
         </div>
         <div *ngIf="logs.length === 0" class="empty-state">
-          <p>Hit “Connect” to start queueing. We’ll show matchmaking and chat events here.</p>
+          <p>Queue up to start chatting. Status updates land here.</p>
         </div>
       </div>
 
@@ -147,7 +91,7 @@
         <input
           type="text"
           name="message"
-          placeholder="Say something kind…"
+          placeholder="Say hello…"
           [(ngModel)]="messageText"
           [disabled]="!canChat"
           (keydown.enter)="sendMessage()"
@@ -157,62 +101,7 @@
     </section>
   </main>
 
-  <section class="feature-grid card">
-    <div>
-      <p class="micro">Why Ohmegle?</p>
-      <h2>Built for effortless, private small-talk</h2>
-    </div>
-    <div class="feature-columns">
-      <div class="feature">
-        <div class="icon">⚡</div>
-        <h3>Zero friction</h3>
-        <p>No login, no profile—just join the queue and start speaking. WebSockets keep it instant.</p>
-      </div>
-      <div class="feature">
-        <div class="icon">📍</div>
-        <h3>Proximity aware</h3>
-        <p>Bucketed by 1° lat/lon so you meet people nearby without exposing exact coordinates.</p>
-      </div>
-      <div class="feature">
-        <div class="icon">🛡️</div>
-        <h3>Privacy forward</h3>
-        <p>Stateless sessions, no transcripts, and nginx terminates TLS before proxying WebSockets.</p>
-      </div>
-      <div class="feature">
-        <div class="icon">🌐</div>
-        <h3>Global fallback</h3>
-        <p>Flip to the global queue for the fastest match when proximity is quiet.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="steps card">
-    <div>
-      <p class="micro">How it works</p>
-      <h2>From handshake to hello</h2>
-    </div>
-    <ol>
-      <li>
-        <span class="badge">01</span>
-        <div>
-          <h3>Pick your lane</h3>
-          <p>Choose global or proximity, set your location, and connect to <code>/ws</code>.</p>
-        </div>
-      </li>
-      <li>
-        <span class="badge">02</span>
-        <div>
-          <h3>Match &amp; greet</h3>
-          <p>Valkey queues link you with a partner. Messages move over a single WebSocket.</p>
-        </div>
-      </li>
-      <li>
-        <span class="badge">03</span>
-        <div>
-          <h3>Swap anytime</h3>
-          <p>Tap “Skip partner” to return to the queue without refreshing.</p>
-        </div>
-      </li>
-    </ol>
-  </section>
+  <div class="callout warn" *ngIf="connectionError">
+    <strong>Heads up:</strong> {{ connectionError }}
+  </div>
 </div>

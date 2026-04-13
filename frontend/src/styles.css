@@ -1,10 +1,12 @@
 :root {
-  --bg: #060811;
-  --card: rgba(10, 13, 22, 0.9);
-  --muted: #c2c9db;
-  --font-body: 'Space Grotesk', 'Sora', 'Inter', 'DM Sans', system-ui, -apple-system, sans-serif;
-  --mono: 'JetBrains Mono', 'Space Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
-  --accent: #7fe2ff;
+  --bg: #f5f7fb;
+  --card: #ffffff;
+  --border: #e5e7eb;
+  --muted: #667085;
+  --accent: #2563eb;
+  --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  --font-body: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+  --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 }
 
 *,
@@ -16,10 +18,8 @@
 body {
   margin: 0;
   font-family: var(--font-body);
-  background: radial-gradient(circle at 20% 20%, rgba(127, 226, 255, 0.08), transparent 28%),
-    radial-gradient(circle at 80% 10%, rgba(255, 132, 197, 0.06), transparent 30%),
-    var(--bg);
-  color: #f6f7fb;
+  background: var(--bg);
+  color: #0f172a;
   min-height: 100vh;
 }
 
