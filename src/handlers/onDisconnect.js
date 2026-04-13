@@ -2,6 +2,7 @@
 
 const { removeFromProximityQueue } = require('../matchmaking/proximity');
 const { removeFromGlobalQueue } = require('../matchmaking/global');
+const { requeueForNext } = require('./onNext');
 
 /**
  * Clean up when a WebSocket connection closes.
@@ -19,6 +20,7 @@ async function onDisconnect(socketId, clients) {
     if (partner) {
       partner.partnerId = null;
       partner.ws.send(JSON.stringify({ type: 'partner_disconnected' }));
+      await requeueForNext(client.partnerId, clients);
     }
   }
 

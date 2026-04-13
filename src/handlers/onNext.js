@@ -4,27 +4,14 @@ const { findProximityMatch, removeFromProximityQueue } = require('../matchmaking
 const { findGlobalMatch, removeFromGlobalQueue } = require('../matchmaking/global');
 
 /**
- * Handle a "next" request – disconnect the current partner and look for a new one.
- *
- * Expected payload (JSON):
- * { type: "next" }
+ * Re-queue a client to find the next partner based on their current mode.
  *
  * @param {string} socketId
  * @param {Map}    clients
  */
-async function onNext(socketId, clients) {
+async function requeueForNext(socketId, clients) {
   const client = clients.get(socketId);
-  if (!client) return;
-
-  // Notify and unlink current partner
-  if (client.partnerId) {
-    const partner = clients.get(client.partnerId);
-    if (partner) {
-      partner.partnerId = null;
-      partner.ws.send(JSON.stringify({ type: 'partner_disconnected' }));
-    }
-    client.partnerId = null;
-  }
+  if (!client || !client.mode) return;
 
   // Remove from any existing queue before re-queueing
   if (client.mode === 'proximity' && client.lat != null && client.lon != null) {
@@ -60,4 +47,31 @@ async function onNext(socketId, clients) {
   }
 }
 
+/**
+ * Handle a "next" request – disconnect the current partner and look for a new one.
+ *
+ * Expected payload (JSON):
+ * { type: "next" }
+ *
+ * @param {string} socketId
+ * @param {Map}    clients
+ */
+async function onNext(socketId, clients) {
+  const client = clients.get(socketId);
+  if (!client) return;
+
+  // Notify and unlink current partner
+  if (client.partnerId) {
+    const partner = clients.get(client.partnerId);
+    if (partner) {
+      partner.partnerId = null;
+      partner.ws.send(JSON.stringify({ type: 'partner_disconnected' }));
+    }
+    client.partnerId = null;
+  }
+
+  await requeueForNext(socketId, clients);
+}
+
 module.exports = onNext;
+module.exports.requeueForNext = requeueForNext;
