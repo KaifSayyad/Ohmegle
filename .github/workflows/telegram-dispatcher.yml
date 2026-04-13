@@ -1,0 +1,147 @@
+name: Telegram Dispatcher
+
+# Polls Telegram every 5 minutes and triggers other workflows based on bot commands.
+# Supported commands (must be sent from the authorized TELEGRAM_TO chat):
+#   /status          – Check EC2 instance status
+#   /start           – Start EC2 instance (waits for running, starts app)
+#   /stop            – Stop EC2 instance (waits for stopped)
+#   /deploy [branch] – Deploy a branch (defaults to main)
+#   /help            – Show available commands
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  dispatch:
+    name: Poll Telegram and dispatch workflows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+
+    env:
+      TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      AUTHORIZED_CHAT_ID: ${{ secrets.TELEGRAM_TO }}
+      ACTIONS_URL: ${{ github.server_url }}/${{ github.repository }}/actions
+
+    steps:
+      - name: Restore offset cache
+        id: cache
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/telegram_offset
+          key: telegram-dispatcher-offset-${{ github.run_id }}
+          restore-keys: telegram-dispatcher-offset-
+
+      - name: Read current offset
+        id: offset
+        run: |
+          if [ -f /tmp/telegram_offset ]; then
+            echo "value=$(cat /tmp/telegram_offset)" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Poll Telegram and dispatch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          OFFSET: ${{ steps.offset.outputs.value }}
+        run: |
+          # Fetch updates since last processed offset
+          RESPONSE=$(curl -s \
+            "https://api.telegram.org/bot${TELEGRAM_TOKEN}/getUpdates?offset=${OFFSET}&timeout=0&limit=100")
+
+          # Write each update as a JSON line for processing
+          echo "$RESPONSE" | jq -c '.result[]' > /tmp/updates.ndjson 2>/dev/null || true
+
+          NEXT_OFFSET="${OFFSET}"
+
+          if [ ! -s /tmp/updates.ndjson ]; then
+            echo "No new Telegram updates."
+            echo "$NEXT_OFFSET" > /tmp/telegram_offset
+            exit 0
+          fi
+
+          while IFS= read -r update; do
+            UPDATE_ID=$(echo "$update" | jq -r '.update_id')
+            CHAT_ID=$(echo "$update"  | jq -r '.message.chat.id // ""')
+            TEXT=$(echo "$update"     | jq -r '.message.text // ""')
+
+            NEXT_OFFSET="$((UPDATE_ID + 1))"
+
+            # Only handle messages from the authorized chat
+            if [ "$CHAT_ID" != "$AUTHORIZED_CHAT_ID" ]; then
+              echo "Skipping update ${UPDATE_ID} from unauthorized chat ${CHAT_ID}"
+              continue
+            fi
+
+            # Parse command (first word, lowercased) and optional arguments
+            COMMAND=$(echo "$TEXT" | awk '{print $1}' | tr '[:upper:]' '[:lower:]')
+            ARGS=$(echo "$TEXT" | cut -s -d' ' -f2-)
+
+            REPLY=""
+
+            case "$COMMAND" in
+              /status)
+                if gh workflow run ec2-status.yml 2>/tmp/gh_err; then
+                  REPLY="🔍 *EC2 Status* check triggered\! [View runs](${ACTIONS_URL})"
+                else
+                  REPLY="❌ Failed to trigger EC2 Status: $(cat /tmp/gh_err)"
+                fi
+                ;;
+
+              /start)
+                if gh workflow run ec2-start.yml 2>/tmp/gh_err; then
+                  REPLY="▶️ *EC2 Start* triggered\! [View runs](${ACTIONS_URL})"
+                else
+                  REPLY="❌ Failed to trigger EC2 Start: $(cat /tmp/gh_err)"
+                fi
+                ;;
+
+              /stop)
+                if gh workflow run ec2-stop.yml 2>/tmp/gh_err; then
+                  REPLY="⏹️ *EC2 Stop* triggered\! [View runs](${ACTIONS_URL})"
+                else
+                  REPLY="❌ Failed to trigger EC2 Stop: $(cat /tmp/gh_err)"
+                fi
+                ;;
+
+              /deploy)
+                BRANCH="${ARGS:-main}"
+                if gh workflow run deploy-branch.yml -f branch="${BRANCH}" 2>/tmp/gh_err; then
+                  REPLY="🚀 *Deploy* triggered for branch \`${BRANCH}\`\! [View runs](${ACTIONS_URL})"
+                else
+                  REPLY="❌ Failed to trigger Deploy: $(cat /tmp/gh_err)"
+                fi
+                ;;
+
+              /help)
+                REPLY="*Ohmegle Bot – Available Commands*\n/status – Check EC2 instance status\n/start – Start EC2 instance\n/stop – Stop EC2 instance\n/deploy \\[branch\\] – Deploy a branch \\(default: main\\)\n/help – Show this help message"
+                ;;
+
+              *)
+                if [ -n "$TEXT" ]; then
+                  REPLY="❓ Unknown command\. Send /help for available commands\."
+                fi
+                ;;
+            esac
+
+            if [ -n "$REPLY" ]; then
+              curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage" \
+                --data-urlencode "chat_id=${CHAT_ID}" \
+                --data-urlencode "text=${REPLY}" \
+                --data-urlencode "parse_mode=MarkdownV2" > /dev/null
+            fi
+          done < /tmp/updates.ndjson
+
+          echo "$NEXT_OFFSET" > /tmp/telegram_offset
+
+      - name: Save offset cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/telegram_offset
+          key: telegram-dispatcher-offset-${{ github.run_id }}

@@ -154,6 +154,7 @@ jobs:
             *GitHub Actions*
             📋 *Workflow:* `${{ github.workflow }}`
             📌 *Status:* ${{ steps.overall.outputs.status }}
-            🔀 *Ref:* `${{ github.ref_name }}`
+            🌿 *Branch:* `${{ inputs.branch }}`
+            🏷️ *Image Tag:* `${{ needs.build-and-push.outputs.image_tag }}`
             👤 *Triggered by:* `${{ github.actor }}`
             🔗 [View Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
