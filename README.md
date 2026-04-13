@@ -105,6 +105,11 @@ node src/server.js
 npx pm2 start pm2.config.js
 ```
 
+#### Angular frontend
+
+- The Angular single-page client lives in `frontend/`. Run `npm install` and `npm start` inside that folder for a hot-reload dev server (defaults to port 4200). Point the WebSocket URL at `ws://localhost:3000` while developing locally.
+- Docker Compose builds the frontend with `frontend/Dockerfile` and bakes the compiled `dist` into the Nginx image. Hitting `http://localhost` (or your domain) serves the Angular app from `/`, while `/ws` is proxied to the Node backend for WebSocket upgrades.
+
 ---
 
 ## GitHub Repository Setup
