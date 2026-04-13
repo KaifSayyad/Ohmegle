@@ -114,6 +114,7 @@ async function scanKeys(pattern) {
   return keys;
 }
 
+
 async function getQueueLengths() {
   const globalQueue = await valkey.llen('global:queue');
 
