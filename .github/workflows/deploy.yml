@@ -22,12 +22,21 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push image
+      - name: Build and push backend image
         uses: docker/build-push-action@v5
         with:
           context: .
+          file: Dockerfile
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/ohmegle-backend:latest
+
+      - name: Build and push frontend image (Nginx + Angular dist)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: frontend/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ohmegle-frontend:latest
 
   deploy:
     name: Deploy to EC2
@@ -56,6 +65,9 @@ jobs:
           username: ec2-user
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            set -e
+            mkdir -p /home/ec2-user/ohmegle-backend/certbot/conf
+            mkdir -p /home/ec2-user/ohmegle-backend/certbot/www
             cd /home/ec2-user/ohmegle-backend
 
             # Write production .env from GitHub Secrets so docker compose
@@ -70,6 +82,6 @@ jobs:
             HTTPS_PORT=443
             ENVEOF
 
-            docker-compose pull app
-            docker-compose up
+            docker-compose pull app nginx valkey
+            docker-compose up -d --remove-orphans
             docker image prune -f
