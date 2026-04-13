@@ -71,5 +71,5 @@ jobs:
             ENVEOF
 
             docker-compose pull app
-            docker-compose up -d --no-deps app
+            docker-compose up
             docker image prune -f

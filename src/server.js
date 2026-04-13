@@ -19,7 +19,7 @@ const httpServer = createServer((_req, res) => {
   res.end('Ohmegle backend is running.\n');
 });
 
-const wss = new WebSocketServer({ server: httpServer });
+const wss = new WebSocketServer({ server: httpServer, path: '/chat' });
 
 wss.on('connection', (ws) => {
   const socketId = randomUUID();
