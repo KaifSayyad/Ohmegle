@@ -71,3 +71,61 @@ jobs:
             echo "- Region: \`${AWS_REGION}\`"
             echo "- Current state: \`${{ steps.state.outputs.state }}\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  start-application:
+    name: Start application on EC2
+    runs-on: ubuntu-latest
+    needs: start
+    if: inputs.wait_for_running == true
+    permissions:
+      contents: read
+
+    steps:
+      - name: SSH into EC2 and start application
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            echo "Starting application with docker-compose..."
+            cd /home/ec2-user/ohmegle-backend
+            docker-compose up -d --remove-orphans
+            echo "Application started successfully."
+
+  notify:
+    name: Telegram notification
+    runs-on: ubuntu-latest
+    needs: [start, start-application]
+    if: always()
+    permissions:
+      contents: read
+
+    steps:
+      - name: Determine overall status
+        id: overall
+        env:
+          NEEDS_JSON: ${{ toJSON(needs.*.result) }}
+        run: |
+          if echo "$NEEDS_JSON" | grep -q '"failure"'; then
+            echo "status=❌ Failed" >> "$GITHUB_OUTPUT"
+          elif echo "$NEEDS_JSON" | grep -q '"cancelled"'; then
+            echo "status=⚠️ Cancelled" >> "$GITHUB_OUTPUT"
+          else
+            echo "status=✅ Success" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Send Telegram notification
+        uses: appleboy/telegram-action@v1.0.0
+        with:
+          token: ${{ secrets.TELEGRAM_TOKEN }}
+          to: ${{ secrets.TELEGRAM_TO }}
+          format: markdown
+          message: |
+            *GitHub Actions*
+            📋 *Workflow:* `${{ github.workflow }}`
+            📌 *Status:* ${{ steps.overall.outputs.status }}
+            🔀 *Ref:* `${{ github.ref_name }}`
+            👤 *Triggered by:* `${{ github.actor }}`
+            🔗 [View Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
