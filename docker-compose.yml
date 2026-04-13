@@ -8,8 +8,8 @@ services:
       - PORT=${PORT:-3000}
       - VALKEY_HOST=${VALKEY_HOST:-valkey}
       - VALKEY_PORT=${VALKEY_PORT:-6379}
-    # depends_on:
-    #   - valkey
+    depends_on:
+      - valkey
     networks:
       - ohmegle-net
 
@@ -22,9 +22,6 @@ services:
       - ohmegle-net
 
   nginx:
-    build:
-      context: .
-      dockerfile: frontend/Dockerfile
     image: ${DOCKERHUB_USERNAME}/ohmegle-frontend:latest
     restart: always
     ports:

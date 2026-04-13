@@ -108,7 +108,7 @@ npx pm2 start pm2.config.js
 #### Angular frontend
 
 - The Angular single-page client lives in `frontend/`. Run `npm install` and `npm start` inside that folder for a hot-reload dev server (defaults to port 4200). Point the WebSocket URL at `ws://localhost:3000` while developing locally.
-- Docker Compose builds the frontend with `frontend/Dockerfile` and bakes the compiled `dist` into the Nginx image. Hitting `http://localhost` (or your domain) serves the Angular app from `/`, while `/ws` is proxied to the Node backend for WebSocket upgrades.
+- The production Nginx image (built from `frontend/Dockerfile`) bakes the compiled Angular `dist` into `/usr/share/nginx/html`. Hitting `http://localhost` (or your domain) serves the Angular app from `/`, while `/ws` is proxied to the Node backend for WebSocket upgrades.
 
 ---
 
@@ -229,7 +229,8 @@ Push to main
 [build-and-push job]
     ├── Checkout code
     ├── Log in to DockerHub
-    └── Build & push image → DockerHub (DOCKERHUB_USERNAME/ohmegle-backend:latest)
+    ├── Build & push backend → DockerHub (DOCKERHUB_USERNAME/ohmegle-backend:latest)
+    └── Build & push frontend → DockerHub (DOCKERHUB_USERNAME/ohmegle-frontend:latest)
     │
     ▼  (needs: build-and-push)
 [deploy job]
@@ -237,12 +238,12 @@ Push to main
     ├── SCP docker-compose.yml + nginx/nginx.conf → EC2
     ├── SSH into EC2
     │     ├── Write .env from GitHub Secrets
-    │     ├── docker compose pull app
-    │     ├── docker compose up -d --no-deps app   ← zero-downtime rolling restart
+    │     ├── docker compose pull app nginx valkey
+    │     ├── docker compose up -d --remove-orphans
     │     └── docker image prune -f
 ```
 
-**Zero-downtime:** Only the `app` container is restarted. Nginx and Valkey keep running throughout.
+> The frontend `dist` is baked into the Nginx image, so the deploy pulls and starts **app + Nginx + Valkey** together.
 
 ---
 
@@ -259,9 +260,9 @@ git commit -m "feat: your change"
 git push origin main
 
 # 4. GitHub Actions automatically:
-#    - Builds a new Docker image
-#    - Pushes it to DockerHub
-#    - Deploys it to EC2
+#    - Builds new backend + frontend images
+#    - Pushes them to DockerHub
+#    - Deploys them to EC2
 
 # Total push-to-live time: ~2-3 minutes
 ```
