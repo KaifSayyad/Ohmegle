@@ -1,9 +1,9 @@
 <div class="page">
   <header class="topbar card">
     <div class="brand">
-      <span class="status-dot" [ngClass]="statusTone"></span>
-      <div>
-        <p class="brand-name">LiveState</p>
+      <span class="logo-badge">Ohmegle!</span>
+      <div class="brand-meta">
+        <span class="status-dot" [ngClass]="statusTone"></span>
         <p class="status-text">{{ statusLabel }}</p>
       </div>
     </div>
@@ -51,35 +51,17 @@
 
   <main class="chat-shell">
     <section class="chat card">
-      <div class="chat__header">
-        <div>
-          <p class="eyebrow">Conversation</p>
-          <h1>{{ title }}</h1>
-        </div>
-        <div class="chip" [ngClass]="statusTone">{{ statusLabel }}</div>
-      </div>
-
-      <div class="chat__meta">
-        <div>
-          <p class="muted tiny">Mode</p>
-          <p class="value">{{ mode === 'global' ? 'Global' : 'Proximity' }}</p>
-        </div>
-        <div>
-          <p class="muted tiny">Partner</p>
-          <p class="value">{{ hasPartner ? 'Connected' : 'Waiting' }}</p>
-        </div>
-        <div>
-          <p class="muted tiny">Queue</p>
-          <p class="value">{{ status === 'queued' ? 'Searching' : status === 'matched' ? 'Matched' : 'Offline' }}</p>
-        </div>
-      </div>
-
       <div class="chat__feed" [class.empty]="logs.length === 0">
         <div class="bubble" *ngFor="let entry of logs" [ngClass]="entry.role">
-          <div class="bubble__meta">
-            <span class="bubble__role">{{ entry.role === 'you' ? 'You' : entry.role === 'partner' ? 'Partner' : 'System' }}</span>
-            <span class="bubble__time">{{ entry.timestamp | date:'shortTime' }}</span>
-          </div>
+          <ng-container [ngSwitch]="entry.role">
+            <div class="bubble__meta" *ngSwitchCase="'system'">
+              <span class="bubble__time">{{ entry.timestamp | date:'shortTime' }}</span>
+            </div>
+            <div class="bubble__meta" *ngSwitchDefault>
+              <span class="bubble__role">{{ entry.role === 'you' ? 'You' : 'Partner' }}</span>
+              <span class="bubble__time">{{ entry.timestamp | date:'shortTime' }}</span>
+            </div>
+          </ng-container>
           <p>{{ entry.text }}</p>
         </div>
         <div *ngIf="logs.length === 0" class="empty-state">
