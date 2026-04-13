@@ -1,6 +1,9 @@
+
 # Ohmegle
 
-Omegle-like chat app with **geo-proximity based matchmaking**. Users are matched with nearby strangers first; if no nearby match exists, they fall back to a global queue.
+[ohmegle.in](https://ohmegle.in) — Live Demo
+
+Ohmegle is a modern, containerized chat app inspired by Omegle, featuring **geo-proximity based matchmaking**. Users are matched with nearby strangers first; if no nearby match exists, they fall back to a global queue. The project includes a Node.js WebSocket backend, an Angular SPA frontend, Valkey (Redis-compatible) for matchmaking queues, and a production-ready Docker/Nginx/SSL/CI-CD setup.
 
 ---
 
@@ -105,9 +108,10 @@ node src/server.js
 npx pm2 start pm2.config.js
 ```
 
+
 #### Angular frontend
 
-- The Angular single-page client lives in `frontend/`. Run `npm install` and `npm start` inside that folder for a hot-reload dev server (defaults to port 4200). Point the WebSocket URL at `ws://localhost:3000` while developing locally.
+- The Angular single-page client lives in `frontend/`. Run `npm install` and `npm start` inside that folder for a hot-reload dev server (defaults to port 4200). Point the WebSocket URL at `ws://localhost:3000/ws` while developing locally.
 - The production Nginx image (built from `frontend/Dockerfile`) bakes the compiled Angular `dist` into `/usr/share/nginx/html`. Hitting `http://localhost` (or your domain) serves the Angular app from `/`, while `/ws` is proxied to the Node backend for WebSocket upgrades.
 
 ---
@@ -273,7 +277,8 @@ git push origin main
 
 ## WebSocket API Reference
 
-Connect to `wss://ohmegle.in` (production) or `ws://localhost:3000` (local dev).
+
+Connect to `wss://ohmegle.in/ws` (production) or `ws://localhost:3000/ws` (local dev).
 
 ### Client → Server messages
 

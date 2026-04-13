@@ -141,3 +141,7 @@ vite.config.ts.timestamp-*
 
 # Key files
 *.pem
+certbot/conf/accounts/
+
+# Finder file
+.DS_Store
