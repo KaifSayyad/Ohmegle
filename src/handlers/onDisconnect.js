@@ -3,6 +3,7 @@
 const { removeFromProximityQueue } = require('../matchmaking/proximity');
 const { removeFromGlobalQueue } = require('../matchmaking/global');
 const { requeueForNext } = require('./onNext');
+const { recordDisconnect } = require('../analytics');
 
 /**
  * Clean up when a WebSocket connection closes.
@@ -13,6 +14,9 @@ const { requeueForNext } = require('./onNext');
 async function onDisconnect(socketId, clients) {
   const client = clients.get(socketId);
   if (!client) return;
+
+  const matchDurationMs = client.lastMatchedAt ? Date.now() - client.lastMatchedAt : undefined;
+  recordDisconnect(socketId, client.partnerId, client.mode, { matchDurationMs });
 
   // Notify partner
   if (client.partnerId) {

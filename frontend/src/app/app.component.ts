@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 type ConnectionState = 'offline' | 'connecting' | 'queued' | 'matched';
@@ -19,7 +19,7 @@ interface ChatEntry {
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
-export class AppComponent implements OnDestroy {
+export class AppComponent implements OnInit, OnDestroy {
   title = 'Ohmegle!';
   serverUrl = this.buildDefaultUrl();
   mode: 'global' | 'proximity' = 'global';
@@ -33,6 +33,15 @@ export class AppComponent implements OnDestroy {
   logs: ChatEntry[] = [];
 
   private ws?: WebSocket;
+  private sessionId: string = typeof crypto?.randomUUID === 'function' ? crypto.randomUUID() : Math.random().toString(36).slice(2);
+  private matchStartedAt: number | null = null;
+
+  ngOnInit(): void {
+    this.capture('page_view', {
+      path: window.location.pathname,
+      title: document.title
+    });
+  }
 
   ngOnDestroy(): void {
     this.teardown(false);
@@ -68,6 +77,22 @@ export class AppComponent implements OnDestroy {
     return !!this.ws && this.ws.readyState === WebSocket.OPEN;
   }
 
+  private capture(event: string, properties: Record<string, unknown> = {}): void {
+    const client = (window as any).posthog;
+    if (client?.capture) {
+      client.capture(event, { sessionId: this.sessionId, ...properties });
+    }
+  }
+
+  private finalizeMatch(reason: string): void {
+    if (!this.matchStartedAt) {
+      return;
+    }
+    const durationMs = Date.now() - this.matchStartedAt;
+    this.capture('match_duration', { reason, durationMs, mode: this.mode });
+    this.matchStartedAt = null;
+  }
+
   connect(): void {
     this.connectionError = '';
 
@@ -81,6 +106,7 @@ export class AppComponent implements OnDestroy {
       return;
     }
 
+    this.capture('connect_attempt', { mode: this.mode, url: this.serverUrl.trim() });
     this.teardown(false);
     this.status = 'connecting';
     this.pushEntry('system', 'Connecting…');
@@ -104,6 +130,7 @@ export class AppComponent implements OnDestroy {
       this.status = 'queued';
       this.hasPartner = false;
       this.pushEntry('system', `Joined the ${this.mode} queue`);
+      this.capture('connect_success', { mode: this.mode });
     };
 
     this.ws.onmessage = (event) => this.handleMessage(event.data);
@@ -111,9 +138,16 @@ export class AppComponent implements OnDestroy {
     this.ws.onerror = () => {
       this.connectionError = 'WebSocket error. Verify the backend is reachable.';
       this.pushEntry('error', this.connectionError);
+      this.capture('connect_error', { mode: this.mode });
     };
 
     this.ws.onclose = (event) => {
+      this.finalizeMatch('socket_closed');
+      this.capture('connection_closed', {
+        code: event.code,
+        reason: event.reason || 'closed',
+        wasClean: event.wasClean
+      });
       this.pushEntry('system', 'Disconnected from chat.');
       this.status = 'offline';
       this.hasPartner = false;
@@ -121,6 +155,9 @@ export class AppComponent implements OnDestroy {
   }
 
   disconnect(manual = true): void {
+    this.finalizeMatch(manual ? 'manual_disconnect' : 'socket_close');
+    this.capture('disconnect', { mode: this.mode, manual });
+
     if (this.ws) {
       this.ws.close(1000, manual ? 'Client closed the session' : undefined);
     }
@@ -135,6 +172,8 @@ export class AppComponent implements OnDestroy {
       return;
     }
 
+    this.finalizeMatch('next_requested');
+    this.capture('next_requested', { mode: this.mode, hadPartner: this.hasPartner });
     this.ws.send(JSON.stringify({ type: 'next' }));
     this.status = 'queued';
     this.hasPartner = false;
@@ -149,6 +188,7 @@ export class AppComponent implements OnDestroy {
 
     this.ws.send(JSON.stringify({ type: 'message', text }));
     this.pushEntry('you', text);
+    this.capture('message_sent', { length: text.length, mode: this.mode });
     this.messageText = '';
   }
 
@@ -192,15 +232,20 @@ export class AppComponent implements OnDestroy {
         this.status = 'queued';
         this.hasPartner = false;
         this.pushEntry('system', 'In queue – waiting for a partner…');
+        this.capture('waiting', { mode: this.mode });
         break;
 
       case 'matched':
         this.status = 'matched';
         this.hasPartner = true;
+        this.matchStartedAt = Date.now();
+        this.capture('matched', { mode: this.mode });
         this.pushEntry('system', 'You are matched! Say hi. 👋');
         break;
 
       case 'partner_disconnected':
+        this.finalizeMatch('partner_disconnected');
+        this.capture('partner_disconnected', { mode: this.mode });
         this.status = 'queued';
         this.hasPartner = false;
         this.pushEntry('system', 'Partner disconnected. Back to the queue.');
@@ -213,6 +258,7 @@ export class AppComponent implements OnDestroy {
       case 'error':
         this.connectionError = data.message || 'Unknown error from server.';
         this.pushEntry('error', this.connectionError);
+        this.capture('server_error', { mode: this.mode, message: this.connectionError });
         break;
 
       default:
@@ -241,6 +287,7 @@ export class AppComponent implements OnDestroy {
     this.ws = undefined;
     this.status = 'offline';
     this.hasPartner = false;
+    this.matchStartedAt = null;
   }
 
   private buildDefaultUrl(): string {

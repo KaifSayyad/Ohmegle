@@ -1,0 +1,123 @@
+name: Build & Deploy (manual branch)
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to deploy
+        required: true
+        default: main
+      image_tag:
+        description: Optional Docker tag override (defaults to branch name)
+        required: false
+        default: ''
+
+jobs:
+  build-and-push:
+    name: Build Docker Image & Push to DockerHub (branch)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      image_tag: ${{ steps.tag.outputs.value }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Prepare image tag
+        id: tag
+        env:
+          BRANCH: ${{ inputs.branch }}
+          IMAGE_TAG_INPUT: ${{ inputs.image_tag }}
+        run: |
+          RAW="$IMAGE_TAG_INPUT"
+          if [ -z "$RAW" ]; then
+            RAW="$BRANCH"
+          fi
+          SAFE=$(echo "$RAW" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9._-]/-/g')
+          SAFE=${SAFE#-}
+          SAFE=${SAFE%-}
+          if [ -z "$SAFE" ]; then
+            SAFE="manual-deploy"
+          fi
+          echo "value=$SAFE" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to DockerHub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build and push backend image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ohmegle-backend:${{ steps.tag.outputs.value }}
+
+      - name: Build and push frontend image (Nginx + Angular dist)
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: frontend/Dockerfile
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/ohmegle-frontend:${{ steps.tag.outputs.value }}
+
+  deploy:
+    name: Deploy to EC2 (branch)
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.branch }}
+
+      - name: Copy docker-compose to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "docker-compose.yml,nginx/nginx.conf"
+          target: "/home/ec2-user/ohmegle-backend"
+
+      - name: SSH into EC2 and redeploy
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
+          POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY || '' }}
+          POSTHOG_HOST: ${{ secrets.POSTHOG_HOST || '' }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ec2-user
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            mkdir -p /home/ec2-user/ohmegle-backend/certbot/conf
+            mkdir -p /home/ec2-user/ohmegle-backend/certbot/www
+            cd /home/ec2-user/ohmegle-backend
+
+            cat > .env <<ENVEOF
+            PORT=${{ secrets.APP_PORT }}
+            VALKEY_HOST=valkey
+            VALKEY_PORT=${{ secrets.VALKEY_PORT }}
+            VALKEY_VERSION=7-alpine
+            DOCKERHUB_USERNAME=${{ secrets.DOCKERHUB_USERNAME }}
+            HTTP_PORT=80
+            HTTPS_PORT=443
+            IMAGE_TAG=${IMAGE_TAG}
+            POSTHOG_API_KEY=${POSTHOG_API_KEY}
+            POSTHOG_HOST=${POSTHOG_HOST}
+            ENVEOF
+
+            docker-compose pull app nginx valkey
+            docker-compose up -d --remove-orphans
+            docker image prune -f
