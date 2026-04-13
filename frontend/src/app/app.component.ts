@@ -20,7 +20,7 @@ interface ChatEntry {
   styleUrl: './app.component.css'
 })
 export class AppComponent implements OnDestroy {
-  title = 'LiveState';
+  title = 'Ohmegle!';
   serverUrl = this.buildDefaultUrl();
   mode: 'global' | 'proximity' = 'global';
   lat = 19.076;
@@ -83,7 +83,7 @@ export class AppComponent implements OnDestroy {
 
     this.teardown(false);
     this.status = 'connecting';
-    this.pushEntry('system', `Connecting to ${this.serverUrl.trim()} …`);
+    this.pushEntry('system', 'Connecting…');
 
     try {
       this.ws = new WebSocket(this.serverUrl.trim());
@@ -114,7 +114,7 @@ export class AppComponent implements OnDestroy {
     };
 
     this.ws.onclose = (event) => {
-      this.pushEntry('system', `Disconnected (code ${event.code}${event.reason ? `, ${event.reason}` : ''})`);
+      this.pushEntry('system', 'Disconnected from chat.');
       this.status = 'offline';
       this.hasPartner = false;
     };
