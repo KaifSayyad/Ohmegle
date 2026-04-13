@@ -14,6 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    outputs:
+      state: ${{ steps.state.outputs.state }}
+      instance_id: ${{ steps.resolve.outputs.id }}
     env:
       INSTANCE_ID_INPUT: ${{ inputs.instance_id }}
       INSTANCE_ID_SECRET: ${{ secrets.EC2_INSTANCE_ID }}
@@ -94,4 +97,6 @@ jobs:
             📌 *Status:* ${{ steps.overall.outputs.status }}
             🔀 *Ref:* `${{ github.ref_name }}`
             👤 *Triggered by:* `${{ github.actor }}`
+            🖥️ *Instance:* `${{ needs.status.outputs.instance_id }}`
+            📊 *EC2 State:* `${{ needs.status.outputs.state }}`
             🔗 [View Run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
