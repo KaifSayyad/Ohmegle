@@ -196,7 +196,15 @@ docker-compose run --rm certbot certonly \
   --agree-tos \
   --no-eff-email
 
-certbot certonly --manual --preferred-challenges=dns --key-size 4096 -d ohme.com -d www.ohmegle.com
+docker compose run --rm certbot certonly \
+ --manual \
+ --preferred-challenges=dns \
+ -d ohmegle.com \
+ -d www.ohmegle.com \
+ --email rottennick25@gmail.com \
+ --agree-tos
+
+ 
 # Bring the full stack up
 docker compose up -d
 ```

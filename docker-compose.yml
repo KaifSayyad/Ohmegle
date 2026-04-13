@@ -1,14 +1,15 @@
 services:
-
   app:
     image: ${DOCKERHUB_USERNAME}/ohmegle-backend:latest
     restart: always
+    ports:
+     - 3000:3000
     environment:
       - PORT=${PORT:-3000}
       - VALKEY_HOST=${VALKEY_HOST:-valkey}
       - VALKEY_PORT=${VALKEY_PORT:-6379}
-    depends_on:
-      - valkey
+    # depends_on:
+    #   - valkey
     networks:
       - ohmegle-net
 
@@ -35,11 +36,11 @@ services:
     networks:
       - ohmegle-net
 
-  certbot:
-    image: certbot/certbot
-    volumes:
-      - ./certbot/conf:/etc/letsencrypt
-      - ./certbot/www:/var/www/certbot
+  # certbot:
+  #   image: certbot/certbot
+  #   volumes:
+  #     - ./certbot/conf:/etc/letsencrypt
+  #     - ./certbot/www:/var/www/certbot
     # Run manually first time, then auto-renew via cron
 
 volumes:

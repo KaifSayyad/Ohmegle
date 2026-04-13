@@ -1,0 +1,11 @@
+{
+  "name": "block-certbot-folder-read",
+  "description": "Prevents the AI agent from reading any files in the certbot folder.",
+  "event": "PreToolUse",
+  "criteria": {
+    "tool": "read_file",
+    "filePathPattern": "^certbot/"
+  },
+  "action": "block",
+  "message": "Reading files in the certbot folder is not allowed for security reasons."
+}
