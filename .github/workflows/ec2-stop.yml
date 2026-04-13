@@ -1,0 +1,73 @@
+name: Stop EC2 Instance
+
+on:
+  workflow_dispatch:
+    inputs:
+      instance_id:
+        description: Optional EC2 instance ID (defaults to secret EC2_INSTANCE_ID)
+        required: false
+        type: string
+      wait_for_stopped:
+        description: Wait until the instance is stopped
+        required: true
+        type: boolean
+        default: true
+
+jobs:
+  stop:
+    name: Stop instance
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      INSTANCE_ID_INPUT: ${{ inputs.instance_id }}
+      INSTANCE_ID_SECRET: ${{ secrets.EC2_INSTANCE_ID }}
+      AWS_REGION: ${{ secrets.AWS_REGION }}
+
+    steps:
+      - name: Resolve instance id
+        id: resolve
+        run: |
+          ID="${INSTANCE_ID_INPUT:-}"
+          if [ -z "$ID" ]; then
+            ID="${INSTANCE_ID_SECRET:-}"
+          fi
+          if [ -z "$ID" ]; then
+            echo "Instance ID was not provided via input or secret EC2_INSTANCE_ID" >&2
+            exit 1
+          fi
+          if [ -z "$AWS_REGION" ]; then
+            echo "AWS_REGION secret is not configured" >&2
+            exit 1
+          fi
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Stop instance
+        run: aws ec2 stop-instances --instance-ids "${{ steps.resolve.outputs.id }}"
+
+      - name: Wait for stopped
+        if: inputs.wait_for_stopped == true
+        run: aws ec2 wait instance-stopped --instance-ids "${{ steps.resolve.outputs.id }}"
+
+      - name: Capture state
+        id: state
+        run: |
+          STATE=$(aws ec2 describe-instances --instance-ids "${{ steps.resolve.outputs.id }}" --query "Reservations[0].Instances[0].State.Name" --output text)
+          echo "state=$STATE" >> "$GITHUB_OUTPUT"
+
+      - name: Summary
+        run: |
+          {
+            echo "### EC2 stop"
+            echo "- Instance: \`${{ steps.resolve.outputs.id }}\`"
+            echo "- Region: \`${AWS_REGION}\`"
+            echo "- Current state: \`${{ steps.state.outputs.state }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

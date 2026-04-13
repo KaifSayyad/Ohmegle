@@ -140,8 +140,17 @@ Go to **Settings → Secrets and variables → Actions → New repository secret
 | `EC2_SSH_KEY`        | Full contents of the `.pem` private key file used to SSH into EC2        |
 | `APP_PORT`           | `3000` (or your custom port)                                             |
 | `VALKEY_PORT`        | `6379` (or your custom port)                                             |
+| `AWS_ACCESS_KEY_ID`  | AWS access key with permissions to start/stop/describe the EC2 instance  |
+| `AWS_SECRET_ACCESS_KEY` | AWS secret key that matches the access key                            |
+| `AWS_SESSION_TOKEN`  | (Optional) Session token if you use temporary AWS credentials            |
+| `AWS_REGION`         | AWS region where the EC2 instance runs (e.g., `us-east-1`)               |
+| `EC2_INSTANCE_ID`    | Default EC2 instance ID for start/stop/status workflows                  |
 
 > The deploy workflow writes these secrets into a `.env` file on the EC2 server before starting Docker Compose, so **no secrets are baked into images or committed to the repository**.
+
+### EC2 power workflows
+
+The repository includes three manual GitHub Actions under **Actions** → **Start EC2 Instance**, **Stop EC2 Instance**, and **EC2 Instance Status**. They use the AWS credentials above and default to the `EC2_INSTANCE_ID` secret. You can override the instance ID at dispatch time. The start/stop jobs wait for the requested state when the `wait` input is left enabled. None of these workflows terminate or delete the instance.
 
 ---
 
