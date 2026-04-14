@@ -119,6 +119,7 @@ npx pm2 start pm2.config.js
 - The Angular single-page client lives in `frontend/`. Run `npm install` and `npm start` inside that folder for a hot-reload dev server (defaults to port 4200). Point the WebSocket URL at `ws://localhost:3000/ws` while developing locally.
 - The production Nginx image (built from `frontend/Dockerfile`) bakes the compiled Angular `dist` into `/usr/share/nginx/html`. Hitting `http://localhost` (or your domain) serves the Angular app from `/`, while `/ws` is proxied to the Node backend for WebSocket upgrades.
 - Client-side analytics: the frontend loads Google Analytics 4 when `window.GA_MEASUREMENT_ID` or `<meta name="ga-measurement-id" ...>` contains a measurement ID (format `G-XXXX`). Page views, connect attempts, match state changes, and match durations are captured when GA is available.
+- Frontend runtime env: the Nginx container renders `/usr/share/nginx/html/env.js` on startup from `GA_MEASUREMENT_ID`. Set this on the `nginx` service (e.g., via `.env` + `docker compose`) so the SPA can read it at runtime.
 
 ---
 
