@@ -93,8 +93,8 @@ jobs:
         uses: appleboy/ssh-action@v1.0.3
         env:
           IMAGE_TAG: ${{ needs.build-and-push.outputs.image_tag }}
-          POSTHOG_API_KEY: ${{ secrets.POSTHOG_API_KEY || '' }}
-          POSTHOG_HOST: ${{ secrets.POSTHOG_HOST || '' }}
+          NG_APP_POSTHOG_PROJECT_TOKEN: ${{ secrets.NG_APP_POSTHOG_PROJECT_TOKEN || '' }}
+          NG_APP_POSTHOG_HOST: ${{ secrets.NG_APP_POSTHOG_HOST || '' }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ec2-user
@@ -114,8 +114,8 @@ jobs:
             HTTP_PORT=80
             HTTPS_PORT=443
             IMAGE_TAG=${IMAGE_TAG}
-            POSTHOG_API_KEY=${POSTHOG_API_KEY}
-            POSTHOG_HOST=${POSTHOG_HOST}
+            NG_APP_POSTHOG_PROJECT_TOKEN=${NG_APP_POSTHOG_PROJECT_TOKEN}
+            NG_APP_POSTHOG_HOST=${NG_APP_POSTHOG_HOST}
             ENVEOF
 
             docker-compose pull app nginx valkey

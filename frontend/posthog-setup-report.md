@@ -11,7 +11,7 @@ The wizard has completed a deep integration of PostHog analytics into the Ohmegl
 | `src/environments/environment.production.ts` | Created — production environment config |
 | `src/app/services/posthog.service.ts` | Created — singleton PostHogService wrapper with SSR-safe no-op proxy |
 | `src/app/app.component.ts` | Modified — injects PostHogService, initializes on `ngOnInit`, forwards all events to PostHog |
-| `.env` | Created — holds `NG_APP_POSTHOG_PROJECT_TOKEN` and `NG_APP_POSTHOG_HOST` |
+| `.env` | Created — holds `NG_APP_POSTHOG_PROJECT_TOKEN` and `NG_APP_NG_APP_POSTHOG_HOST` |
 
 ## Events tracked
 
