@@ -13,6 +13,8 @@
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7967152118784440"
      crossorigin="anonymous">
    </script>
+  <!-- Google tag (gtag.js) -->
+  <script id="ga-loader" async></script>
   <script>
     (function () {
       const measurementId =
@@ -20,6 +22,14 @@
           document.querySelector('meta[name="ga-measurement-id"]')?.getAttribute('content') ||
           '').trim();
       if (!measurementId) return;
+
+      const loader =
+        document.getElementById('ga-loader') ||
+        Object.assign(document.createElement('script'), { id: 'ga-loader', async: true });
+      loader.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
+      if (!loader.parentNode) {
+        document.head.appendChild(loader);
+      }
 
       window.dataLayer = window.dataLayer || [];
       function gtag() {
@@ -29,11 +39,6 @@
 
       gtag('js', new Date());
       gtag('config', measurementId, { send_page_view: false });
-
-      const script = document.createElement('script');
-      script.async = true;
-      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
-      document.head.appendChild(script);
     })();
   </script>
 </head>
