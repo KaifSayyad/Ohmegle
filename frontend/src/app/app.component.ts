@@ -1,6 +1,8 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PostHogService } from './services/posthog.service';
+import { environment } from '../environments/environment';
 
 type ConnectionState = 'offline' | 'connecting' | 'queued' | 'matched';
 
@@ -32,11 +34,17 @@ export class AppComponent implements OnInit, OnDestroy {
   locationBusy = false;
   logs: ChatEntry[] = [];
 
+  private readonly posthogService = inject(PostHogService);
+
   private ws?: WebSocket;
   private sessionId: string = typeof crypto?.randomUUID === 'function' ? crypto.randomUUID() : Math.random().toString(36).slice(2);
   private matchStartedAt: number | null = null;
 
   ngOnInit(): void {
+    this.posthogService.init(environment.posthogKey, {
+      api_host: environment.posthogHost,
+      capture_exceptions: true,
+    });
     this.capture('page_view', {
       page_path: window.location.pathname,
       page_title: document.title,
@@ -79,6 +87,10 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private capture(event: string, properties: Record<string, unknown> = {}): void {
+    // PostHog
+    this.posthogService.posthog.capture(event, { session_id: this.sessionId, ...properties });
+
+    // Google Analytics
     const gtag = (window as any).gtag as ((...args: any[]) => void) | undefined;
     if (!gtag) {
       return;
