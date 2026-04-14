@@ -1,15 +1,17 @@
 'use strict';
 
-const { PostHog } = require('posthog-node');
+const { randomUUID } = require('crypto');
 const valkey = require('./valkey');
 
-const posthogApiKey = process.env.POSTHOG_API_KEY;
-const posthogHost = process.env.POSTHOG_HOST || 'https://us.i.posthog.com';
-
-const posthog =
-  posthogApiKey && posthogApiKey.trim()
-    ? new PostHog(posthogApiKey.trim(), { host: posthogHost })
+const gaMeasurementId = (process.env.GA_MEASUREMENT_ID || '').trim();
+const gaApiSecret = (process.env.GA_API_SECRET || '').trim();
+const gaEndpoint =
+  gaMeasurementId && gaApiSecret
+    ? `https://www.google-analytics.com/mp/collect?measurement_id=${encodeURIComponent(
+        gaMeasurementId
+      )}&api_secret=${encodeURIComponent(gaApiSecret)}`
     : null;
+const fallbackClientId = randomUUID();
 
 const metrics = {
   joined: 0,
@@ -20,6 +22,74 @@ const metrics = {
   waitSamples: 0,
   totalWaitMs: 0
 };
+
+function normalizeKey(key) {
+  if (!key) return null;
+  const normalized = key
+    .toString()
+    .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+    .replace(/[^a-z0-9_]/gi, '_')
+    .replace(/^_+|_+$/g, '')
+    .toLowerCase()
+    .slice(0, 40);
+  return normalized || null;
+}
+
+function normalizeEventName(name) {
+  return normalizeKey(name) || 'event';
+}
+
+function buildGaParams(params = {}) {
+  const normalized = {};
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) {
+      continue;
+    }
+    if (typeof value === 'object') {
+      continue;
+    }
+
+    const normalizedKey = normalizeKey(key);
+    if (!normalizedKey) {
+      continue;
+    }
+
+    normalized[normalizedKey] = value;
+  }
+  return normalized;
+}
+
+async function sendGaEvent(event, payload = {}) {
+  if (!gaEndpoint) {
+    return;
+  }
+
+  const { userId, ...rest } = payload;
+  const body = {
+    client_id: userId || fallbackClientId,
+    user_id: userId || undefined,
+    events: [
+      {
+        name: normalizeEventName(event),
+        params: buildGaParams(rest)
+      }
+    ]
+  };
+
+  try {
+    const res = await fetch(gaEndpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) {
+      const text = await res.text().catch(() => res.statusText);
+      console.error('[GA4] capture failed:', res.status, text);
+    }
+  } catch (err) {
+    console.error('[GA4] capture error:', err);
+  }
+}
 
 function safeLatencyMs(latency) {
   if (typeof latency !== 'number' || !Number.isFinite(latency)) {
@@ -48,19 +118,9 @@ function captureServerEvent(event, { userId, partnerId, mode, latencyMs, propert
 
   logEvent(event, payload);
 
-  if (!posthog) {
-    return;
-  }
-
-  posthog
-    .capture({
-      distinctId: userId || 'anonymous',
-      event,
-      properties: payload
-    })
-    .catch((err) => {
-      console.error('[PostHog] capture error:', err);
-    });
+  sendGaEvent(event, payload).catch((err) => {
+    console.error('[GA4] capture error:', err);
+  });
 }
 
 function recordJoin(userId, mode) {

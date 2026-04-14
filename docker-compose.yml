@@ -6,6 +6,8 @@ services:
       - PORT=${PORT:-3000}
       - VALKEY_HOST=${VALKEY_HOST:-valkey}
       - VALKEY_PORT=${VALKEY_PORT:-6379}
+      - GA_MEASUREMENT_ID=${GA_MEASUREMENT_ID:-}
+      - GA_API_SECRET=${GA_API_SECRET:-}
     depends_on:
       - valkey
     networks:
