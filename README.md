@@ -40,7 +40,7 @@ Valkey (Redis-compatible, :6379, internal only)
 All four services run in an isolated Docker network (`ohmegle-net`).  
 **Only Nginx is exposed to the internet.** The app and Valkey are unreachable from outside.
 
-The Node backend emits JSONL logs for chat lifecycle events (joined, waiting, matched, message, next, disconnect), optionally ships them to PostHog when `POSTHOG_API_KEY` is set, and exposes a Prometheus-friendly `/metrics` endpoint with queue depths, match rate, and average wait time.
+The Node backend emits JSONL logs for chat lifecycle events (joined, waiting, matched, message, next, disconnect), can optionally ship them to Google Analytics 4 via the Measurement Protocol when `GA_MEASUREMENT_ID` and `GA_API_SECRET` are set, and exposes a Prometheus-friendly `/metrics` endpoint with queue depths, match rate, and average wait time.
 
 ---
 
@@ -56,8 +56,8 @@ The Node backend emits JSONL logs for chat lifecycle events (joined, waiting, ma
 | `HTTP_PORT`         | `80`            | Host-side HTTP port binding for Nginx            |
 | `HTTPS_PORT`        | `443`           | Host-side HTTPS port binding for Nginx           |
 | `IMAGE_TAG`         | `latest`        | Docker tag for backend/frontend images (used during deploy) |
-| `POSTHOG_API_KEY`   | —               | Optional: PostHog server API key for backend event capture |
-| `POSTHOG_HOST`      | `https://us.i.posthog.com` | Optional: PostHog API host/base URL               |
+| `GA_MEASUREMENT_ID` | —               | Optional: GA4 measurement ID (G-XXXX) used by frontend gtag and backend Measurement Protocol calls |
+| `GA_API_SECRET`     | —               | Optional: GA4 Measurement Protocol API secret (create under your GA4 data stream)                |
 
 `docker compose` automatically reads variables from a file named `.env` in the same directory as `docker-compose.yml`.
 
@@ -118,7 +118,7 @@ npx pm2 start pm2.config.js
 
 - The Angular single-page client lives in `frontend/`. Run `npm install` and `npm start` inside that folder for a hot-reload dev server (defaults to port 4200). Point the WebSocket URL at `ws://localhost:3000/ws` while developing locally.
 - The production Nginx image (built from `frontend/Dockerfile`) bakes the compiled Angular `dist` into `/usr/share/nginx/html`. Hitting `http://localhost` (or your domain) serves the Angular app from `/`, while `/ws` is proxied to the Node backend for WebSocket upgrades.
-- Client-side analytics: the frontend loads PostHog when `window.POSTHOG_KEY` or the `<meta name="posthog-key" ...>` contains a project key. Set `window.POSTHOG_HOST` or `<meta name="posthog-host" ...>` if you use a self-hosted PostHog instance. Page views, connect attempts, match state changes, and match durations are captured when PostHog is available.
+- Client-side analytics: the frontend loads Google Analytics 4 when `window.GA_MEASUREMENT_ID` or `<meta name="ga-measurement-id" ...>` contains a measurement ID (format `G-XXXX`). Page views, connect attempts, match state changes, and match durations are captured when GA is available.
 
 ---
 

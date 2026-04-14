@@ -38,8 +38,9 @@ export class AppComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.capture('page_view', {
-      path: window.location.pathname,
-      title: document.title
+      page_path: window.location.pathname,
+      page_title: document.title,
+      page_location: window.location.href
     });
   }
 
@@ -78,10 +79,50 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   private capture(event: string, properties: Record<string, unknown> = {}): void {
-    const client = (window as any).posthog;
-    if (client?.capture) {
-      client.capture(event, { sessionId: this.sessionId, ...properties });
+    const gtag = (window as any).gtag as ((...args: any[]) => void) | undefined;
+    if (!gtag) {
+      return;
     }
+
+    const normalizedEvent = this.normalizeEventName(event);
+    const params = this.normalizeParams({ sessionId: this.sessionId, ...properties });
+
+    gtag('event', normalizedEvent, params);
+  }
+
+  private normalizeEventName(name: string): string {
+    return (
+      name
+        .toLowerCase()
+        .replace(/[^a-z0-9_]+/g, '_')
+        .replace(/^_+|_+$/g, '') || 'event'
+    );
+  }
+
+  private normalizeParams(properties: Record<string, unknown>): Record<string, unknown> {
+    const normalized: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(properties)) {
+      if (value === undefined || value === null) {
+        continue;
+      }
+      if (typeof value === 'object') {
+        continue;
+      }
+
+      const normalizedKey = key
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .replace(/[^a-z0-9_]/gi, '_')
+        .replace(/^_+|_+$/g, '')
+        .toLowerCase();
+
+      if (!normalizedKey) {
+        continue;
+      }
+
+      normalized[normalizedKey] = value;
+    }
+
+    return normalized;
   }
 
   private finalizeMatch(reason: string): void {
