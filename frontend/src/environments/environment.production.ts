@@ -1,5 +1,5 @@
 export const environment = {
   production: true,
-  posthogKey: import.meta.env['NG_APP_POSTHOG_PROJECT_TOKEN'] || '',
-  posthogHost: import.meta.env['NG_APP_NG_APP_POSTHOG_HOST'] || '',
+  posthogKey: (window as any).__env?.['NG_APP_POSTHOG_PROJECT_TOKEN'] ?? '',
+  posthogHost: (window as any).__env?.['NG_APP_POSTHOG_HOST'] ?? '',
 };
