@@ -26,7 +26,7 @@
 
         const adsScript =
           document.getElementById('adsense-loader') ||
-          Object.assign(document.createElement('script'), { id: 'adsense-loader', async: true, crossorigin: 'anonymous' });
+          Object.assign(document.createElement('script'), { id: 'adsense-loader', async: true, crossOrigin: 'anonymous' });
         adsScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsClient)}`;
         if (!adsScript.parentNode) {
           document.head.appendChild(adsScript);
