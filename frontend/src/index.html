@@ -8,12 +8,45 @@
   <meta name="description" content="Ohmegle is a proximity-aware WebSocket chat. Meet strangers instantly with optional geo matching and zero account setup.">
   <meta name="theme-color" content="#0b0c12">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
-  <meta name="google-adsense-account" content="ca-pub-7967152118784440">
+  <meta name="google-adsense-account" content="">
   <meta name="ga-measurement-id" content="">
   <script src="env.js"></script>
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7967152118784440"
-     crossorigin="anonymous">
-   </script>
+  <script id="adsense-loader" async crossorigin="anonymous"></script>
+  <script>
+    (function () {
+      const env = window.__env || {};
+      const defaultAdsenseClient = 'ca-pub-7967152118784440';
+      const adsClient = (env.GOOGLE_ADSENSE_CLIENT_ID || window.ADSENSE_CLIENT_ID || defaultAdsenseClient).trim();
+      if (adsClient) {
+        window.ADSENSE_CLIENT_ID = adsClient;
+        const adsMeta = document.querySelector('meta[name="google-adsense-account"]');
+        if (adsMeta) {
+          adsMeta.setAttribute('content', adsClient);
+        }
+
+        const adsScript =
+          document.getElementById('adsense-loader') ||
+          Object.assign(document.createElement('script'), { id: 'adsense-loader', async: true, crossOrigin: 'anonymous' });
+        adsScript.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(adsClient)}`;
+        if (!adsScript.parentNode) {
+          document.head.appendChild(adsScript);
+        }
+      }
+
+      const measurementId =
+        (env.GA_MEASUREMENT_ID ||
+          window.GA_MEASUREMENT_ID ||
+          document.querySelector('meta[name="ga-measurement-id"]')?.getAttribute('content') ||
+          '').trim();
+      if (measurementId) {
+        window.GA_MEASUREMENT_ID = measurementId;
+        const gaMeta = document.querySelector('meta[name="ga-measurement-id"]');
+        if (gaMeta) {
+          gaMeta.setAttribute('content', measurementId);
+        }
+      }
+    })();
+  </script>
   <!-- Google tag (gtag.js) -->
   <script id="ga-loader" async></script>
   <script>
