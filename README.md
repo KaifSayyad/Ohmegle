@@ -58,6 +58,9 @@ The Node backend emits JSONL logs for chat lifecycle events (joined, waiting, ma
 | `IMAGE_TAG`         | `latest`        | Docker tag for backend/frontend images (used during deploy) |
 | `GA_MEASUREMENT_ID` | —               | Optional: GA4 measurement ID (G-XXXX) used by frontend gtag and backend Measurement Protocol calls |
 | `GA_API_SECRET`     | —               | Optional: GA4 Measurement Protocol API secret (create under your GA4 data stream)                |
+| `NG_APP_POSTHOG_PROJECT_TOKEN` | — | Optional: PostHog project API token used by the frontend |
+| `NG_APP_POSTHOG_HOST` | `https://app.posthog.com` | Optional: PostHog ingestion host (set to your self-hosted PostHog domain if not using cloud) |
+| `GOOGLE_ADSENSE_CLIENT_ID` | `ca-pub-7967152118784440` | Google AdSense publisher client ID used by the frontend loader and meta tag |
 
 `docker compose` automatically reads variables from a file named `.env` in the same directory as `docker-compose.yml`.
 
@@ -119,7 +122,7 @@ npx pm2 start pm2.config.js
 - The Angular single-page client lives in `frontend/`. Run `npm install` and `npm start` inside that folder for a hot-reload dev server (defaults to port 4200). Point the WebSocket URL at `ws://localhost:3000/ws` while developing locally.
 - The production Nginx image (built from `frontend/Dockerfile`) bakes the compiled Angular `dist` into `/usr/share/nginx/html`. Hitting `http://localhost` (or your domain) serves the Angular app from `/`, while `/ws` is proxied to the Node backend for WebSocket upgrades.
 - Client-side analytics: the frontend loads Google Analytics 4 when `window.GA_MEASUREMENT_ID` or `<meta name="ga-measurement-id" ...>` contains a measurement ID (format `G-XXXX`). Page views, connect attempts, match state changes, and match durations are captured when GA is available.
-- Frontend runtime env: the Nginx container renders `/usr/share/nginx/html/env.js` on startup from `GA_MEASUREMENT_ID`. Set this on the `nginx` service (e.g., via `.env` + `docker compose`) so the SPA can read it at runtime.
+- Frontend runtime env: the Nginx container renders `/usr/share/nginx/html/env.js` on startup from `GA_MEASUREMENT_ID`, `NG_APP_POSTHOG_PROJECT_TOKEN`, `NG_APP_POSTHOG_HOST`, and `GOOGLE_ADSENSE_CLIENT_ID`. Set these on the `nginx` service (e.g., via `.env` + `docker compose`) so the SPA can read them at runtime.
 
 ---
 
