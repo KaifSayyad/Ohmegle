@@ -27,7 +27,7 @@ services:
     environment:
       - GA_MEASUREMENT_ID=${GA_MEASUREMENT_ID:-}
       - NG_APP_POSTHOG_PROJECT_TOKEN=${NG_APP_POSTHOG_PROJECT_TOKEN:-}
-      - NG_APP_POSTHOG_HOST=${NG_APP_POSTHOG_HOST:-https://app.posthog.com}
+      - NG_APP_POSTHOG_HOST=${NG_APP_POSTHOG_HOST:-https://us.i.posthog.com}
       - GOOGLE_ADSENSE_CLIENT_ID=${GOOGLE_ADSENSE_CLIENT_ID:-ca-pub-7967152118784440}
     ports:
       - "${HTTP_PORT:-80}:80"
