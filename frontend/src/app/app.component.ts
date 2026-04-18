@@ -25,6 +25,8 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
   title = 'Ohmegle!';
   serverUrl = this.buildDefaultUrl();
   mode: 'global' | 'proximity' = 'global';
+  modeSelection: 'global' | 'proximity' = 'global';
+  modeDialogOpen = false;
   lat = 19.076;
   lon = 72.877;
   messageText = '';
@@ -86,11 +88,21 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
 
   get statusTone(): string {
     return {
-      offline: 'tone-neutral',
-      connecting: 'tone-warn',
-      queued: 'tone-warn',
-      matched: 'tone-success'
+      offline: 'tone-offline',
+      connecting: 'tone-queue',
+      queued: 'tone-queue',
+      matched: 'tone-online'
     }[this.status];
+  }
+
+  get statusTitle(): string {
+    if (this.status === 'matched') {
+      return 'Connected';
+    }
+    if (this.status === 'queued' || this.status === 'connecting') {
+      return 'In queue';
+    }
+    return 'Offline';
   }
 
   get canChat(): boolean {
@@ -164,6 +176,27 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
     const durationMs = Date.now() - this.matchStartedAt;
     this.capture('match_duration', { reason, durationMs, mode: this.mode });
     this.matchStartedAt = null;
+  }
+
+  openModeDialog(): void {
+    if (this.status === 'connecting' || this.isConnected) {
+      return;
+    }
+    this.modeSelection = this.mode;
+    this.modeDialogOpen = true;
+  }
+
+  closeModeDialog(): void {
+    this.modeDialogOpen = false;
+  }
+
+  confirmModeSelection(): void {
+    this.mode = this.modeSelection;
+    this.connectionError = '';
+    this.connect();
+    if (!this.connectionError) {
+      this.modeDialogOpen = false;
+    }
   }
 
   connect(): void {
