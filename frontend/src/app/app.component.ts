@@ -390,9 +390,12 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
       return;
     }
 
-    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
-    this.lastRenderedLogCount = this.logs.length;
-    this.pendingScroll = false;
+    requestAnimationFrame(() => {
+      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+      this.messageInput?.nativeElement?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      this.lastRenderedLogCount = this.logs.length;
+      this.pendingScroll = false;
+    });
   }
 
   private focusComposer(): void {
