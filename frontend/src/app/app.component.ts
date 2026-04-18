@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject, OnDestroy, OnInit } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PostHogService } from './services/posthog.service';
 import { environment } from '../environments/environment';
@@ -21,7 +21,7 @@ interface ChatEntry {
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
-export class AppComponent implements OnInit, OnDestroy {
+export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
   title = 'Ohmegle!';
   serverUrl = this.buildDefaultUrl();
   mode: 'global' | 'proximity' = 'global';
@@ -33,6 +33,9 @@ export class AppComponent implements OnInit, OnDestroy {
   hasPartner = false;
   locationBusy = false;
   logs: ChatEntry[] = [];
+
+  @ViewChild('chatFeed') chatFeed?: ElementRef<HTMLDivElement>;
+  @ViewChild('messageInput') messageInput?: ElementRef<HTMLInputElement>;
 
   private readonly posthogService = inject(PostHogService);
 
@@ -50,6 +53,10 @@ export class AppComponent implements OnInit, OnDestroy {
       page_title: document.title,
       page_location: window.location.href
     });
+  }
+
+  ngAfterViewInit(): void {
+    this.scrollToBottomSoon();
   }
 
   ngOnDestroy(): void {
@@ -243,10 +250,12 @@ export class AppComponent implements OnInit, OnDestroy {
     this.pushEntry('you', text);
     this.capture('message_sent', { length: text.length, mode: this.mode });
     this.messageText = '';
+    this.focusComposer();
   }
 
   clearLog(): void {
     this.logs = [];
+    this.scrollToBottomSoon();
   }
 
   useDeviceLocation(): void {
@@ -294,6 +303,7 @@ export class AppComponent implements OnInit, OnDestroy {
         this.matchStartedAt = Date.now();
         this.capture('matched', { mode: this.mode });
         this.pushEntry('system', 'You are matched! Say hi. 👋');
+        this.focusComposer();
         break;
 
       case 'partner_disconnected':
@@ -322,6 +332,7 @@ export class AppComponent implements OnInit, OnDestroy {
   private pushEntry(role: ChatRole, text: string): void {
     const next = [...this.logs.slice(-48), { role, text, timestamp: new Date() }];
     this.logs = next;
+    this.scrollToBottomSoon();
   }
 
   private teardown(manual = true): void {
@@ -350,5 +361,18 @@ export class AppComponent implements OnInit, OnDestroy {
     }
 
     return 'wss://ohmegle.in/chat';
+  }
+
+  private scrollToBottomSoon(): void {
+    setTimeout(() => {
+      const el = this.chatFeed?.nativeElement;
+      if (el) {
+        el.scrollTop = el.scrollHeight;
+      }
+    }, 0);
+  }
+
+  private focusComposer(): void {
+    setTimeout(() => this.messageInput?.nativeElement.focus(), 0);
   }
 }

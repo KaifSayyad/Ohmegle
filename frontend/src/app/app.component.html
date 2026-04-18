@@ -1,39 +1,54 @@
 <div class="page">
   <header class="topbar card">
-    <div class="brand">
-      <span class="logo-badge">Ohmegle!</span>
-      <div class="brand-meta">
-        <span class="status-dot" [ngClass]="statusTone"></span>
-        <p class="status-text">{{ statusLabel }}</p>
+    <div class="brand-block">
+      <div class="logo-mark">
+        <span class="logo-glyph">Oh</span>
+        <span class="logo-ring"></span>
       </div>
+      <div class="brand-text">
+        <span class="brand-title">Ohmegle</span>
+        <span class="brand-subtitle">Quiet, professional random chat</span>
+      </div>
+      <a class="about-chip" href="/about.html">About</a>
     </div>
 
-    <div class="top-actions">
-      <button class="btn primary" (click)="connect()" [disabled]="status === 'connecting' || isConnected">
-        {{ status === 'connecting' ? 'Connecting…' : 'Go online' }}
-      </button>
-      <button class="btn ghost" (click)="disconnect()" [disabled]="status === 'offline'">Disconnect</button>
-      <button class="btn subtle" (click)="nextPartner()" [disabled]="!isConnected">Skip &amp; find next</button>
-    </div>
-  </header>
-
-  <section class="controls card">
-    <div class="mode-row">
-      <div class="mode-label">Queue</div>
-      <div class="radio-group">
-        <label class="radio">
+    <div class="topbar-right">
+      <div class="mode-chip">
+        <span class="chip-label">Queue</span>
+        <label class="pill">
           <input type="radio" name="mode" value="global" [(ngModel)]="mode" />
           <span>Global</span>
         </label>
-        <label class="radio">
+        <label class="pill">
           <input type="radio" name="mode" value="proximity" [(ngModel)]="mode" />
           <span>Proximity</span>
         </label>
       </div>
-      <span class="hint" *ngIf="mode === 'global'">Fastest match worldwide.</span>
-      <span class="hint" *ngIf="mode === 'proximity'">Pairs by nearby 1° buckets.</span>
-    </div>
 
+      <div class="status-card">
+        <span class="status-dot" [ngClass]="statusTone"></span>
+        <div class="status-copy">
+          <span class="status-label">{{ statusLabel }}</span>
+          <small class="status-sub">{{ mode === 'global' ? 'Worldwide matching' : 'Nearby 1° bucket' }}</small>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button class="btn primary" (click)="connect()" [disabled]="status === 'connecting' || isConnected">
+          {{ status === 'connecting' ? 'Connecting…' : 'Go online' }}
+        </button>
+        <button class="btn ghost" (click)="disconnect()" [disabled]="status === 'offline'">Disconnect</button>
+        <button class="btn subtle" (click)="nextPartner()" [disabled]="!isConnected">Next</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="control-rail card">
+    <div class="inline-label">
+      <span class="eyebrow">Match mode</span>
+      <span class="muted" *ngIf="mode === 'global'">Fastest worldwide pairing.</span>
+      <span class="muted" *ngIf="mode === 'proximity'">Keeps you inside a nearby grid.</span>
+    </div>
     <div class="location-row" *ngIf="mode === 'proximity'">
       <label>
         <span class="muted tiny">Latitude</span>
@@ -51,7 +66,17 @@
 
   <main class="chat-shell">
     <section class="chat card">
-      <div class="chat__feed" [class.empty]="logs.length === 0">
+      <div class="chat__head">
+        <div>
+          <p class="eyebrow">Live chat</p>
+          <p class="muted">Minimal canvas that keeps the conversation front and center.</p>
+        </div>
+        <div class="mini-actions">
+          <button class="link" type="button" (click)="clearLog()">Clear log</button>
+        </div>
+      </div>
+
+      <div #chatFeed class="chat__feed" [class.empty]="logs.length === 0">
         <div class="bubble" *ngFor="let entry of logs" [ngClass]="entry.role">
           <ng-container [ngSwitch]="entry.role">
             <div class="bubble__meta" *ngSwitchCase="'system'">
@@ -71,9 +96,10 @@
 
       <div class="composer">
         <input
+          #messageInput
           type="text"
           name="message"
-          placeholder="Say hello…"
+          placeholder="Type to your partner…"
           [(ngModel)]="messageText"
           [disabled]="!canChat"
           (keydown.enter)="sendMessage()"
@@ -86,39 +112,4 @@
   <div class="callout warn" *ngIf="connectionError">
     <strong>Heads up:</strong> {{ connectionError }}
   </div>
-
-  <section class="seo-panel card">
-    <div class="seo-panel__header">
-      <h2>Anonymous random chat for India and the world</h2>
-      <p class="muted">
-        Ohmegle is a privacy-first Omegle alternative with zero sign-up. Queue globally or by proximity,
-        keep chats text-only, and connect in seconds over fast WebSocket matchmaking.
-      </p>
-    </div>
-
-    <div class="seo-panel__grid">
-      <article class="seo-panel__item">
-        <h3>Omegle-style stranger chat</h3>
-        <p>Match instantly with random people, no accounts or history. Perfect for quick conversations and testing WebSocket clients.</p>
-      </article>
-      <article class="seo-panel__item">
-        <h3>Proximity buckets</h3>
-        <p>Pick the proximity queue to meet nearby strangers without sharing your exact GPS location. Buckets keep location private while staying relevant.</p>
-      </article>
-      <article class="seo-panel__item">
-        <h3>Built for India &amp; beyond</h3>
-        <p>Low-latency servers and a simple interface make Ohmegle a dependable Omegle alternative across India or worldwide.</p>
-      </article>
-    </div>
-
-    <div class="seo-panel__keywords">
-      <h3>Popular searches</h3>
-      <ul>
-        <li>Omegle alternative India</li>
-        <li>Anonymous random chat app</li>
-        <li>Proximity-based stranger chat</li>
-        <li>No login text chat</li>
-      </ul>
-    </div>
-  </section>
 </div>
