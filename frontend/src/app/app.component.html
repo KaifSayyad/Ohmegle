@@ -7,9 +7,7 @@
       </div>
       <div class="brand-text">
         <span class="brand-title">Ohmegle</span>
-        <span class="brand-subtitle">Quiet, professional random chat</span>
       </div>
-      <a class="about-chip" href="/about.html">About</a>
     </div>
 
     <div class="topbar-right">
@@ -28,8 +26,9 @@
       <div class="status-card">
         <span class="status-dot" [ngClass]="statusTone"></span>
         <div class="status-copy">
+          <span class="status-eyebrow">Status</span>
           <span class="status-label">{{ statusLabel }}</span>
-          <small class="status-sub">{{ mode === 'global' ? 'Worldwide matching' : 'Nearby 1° bucket' }}</small>
+          <small class="status-sub">{{ mode === 'global' ? 'Low-key worldwide match' : 'Nearby 1° bubble' }}</small>
         </div>
       </div>
 
@@ -39,15 +38,15 @@
         </button>
         <button class="btn ghost" (click)="disconnect()" [disabled]="status === 'offline'">Disconnect</button>
         <button class="btn subtle" (click)="nextPartner()" [disabled]="!isConnected">Next</button>
+        <a class="about-link subtle" href="/about.html">About</a>
       </div>
     </div>
   </header>
 
   <section class="control-rail card">
     <div class="inline-label">
-      <span class="eyebrow">Match mode</span>
-      <span class="muted" *ngIf="mode === 'global'">Fastest worldwide pairing.</span>
-      <span class="muted" *ngIf="mode === 'proximity'">Keeps you inside a nearby grid.</span>
+      <span class="eyebrow">Queue style</span>
+      <span class="muted">Global reach or nearby vibes—switch anytime.</span>
     </div>
     <div class="location-row" *ngIf="mode === 'proximity'">
       <label>
@@ -69,10 +68,6 @@
       <div class="chat__head">
         <div>
           <p class="eyebrow">Live chat</p>
-          <p class="muted">Minimal canvas that keeps the conversation front and center.</p>
-        </div>
-        <div class="mini-actions">
-          <button class="link" type="button" (click)="clearLog()">Clear log</button>
         </div>
       </div>
 
@@ -90,7 +85,7 @@
           <p>{{ entry.text }}</p>
         </div>
         <div *ngIf="logs.length === 0" class="empty-state">
-          <p>Queue up to start chatting. Status updates land here.</p>
+          <p>Hop into the queue and watch the updates drop in here.</p>
         </div>
       </div>
 

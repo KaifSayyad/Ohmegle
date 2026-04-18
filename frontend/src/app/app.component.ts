@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, inject, OnDestroy, OnInit, ViewChild, AfterViewInit } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, OnInit, ViewChild, AfterViewInit, AfterViewChecked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PostHogService } from './services/posthog.service';
 import { environment } from '../environments/environment';
@@ -21,7 +21,7 @@ interface ChatEntry {
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
-export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
+export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterViewChecked {
   title = 'Ohmegle!';
   serverUrl = this.buildDefaultUrl();
   mode: 'global' | 'proximity' = 'global';
@@ -42,6 +42,9 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
   private ws?: WebSocket;
   private sessionId: string = typeof crypto?.randomUUID === 'function' ? crypto.randomUUID() : Math.random().toString(36).slice(2);
   private matchStartedAt: number | null = null;
+  private lastRenderedLogCount = 0;
+  private pendingScroll = true;
+  private pendingComposerFocus = true;
 
   ngOnInit(): void {
     this.posthogService.init(environment.posthogKey, {
@@ -56,7 +59,12 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngAfterViewInit(): void {
-    this.scrollToBottomSoon();
+    this.requestScrollToBottom();
+    this.flushUiQueues();
+  }
+
+  ngAfterViewChecked(): void {
+    this.flushUiQueues();
   }
 
   ngOnDestroy(): void {
@@ -250,12 +258,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
     this.pushEntry('you', text);
     this.capture('message_sent', { length: text.length, mode: this.mode });
     this.messageText = '';
-    this.focusComposer();
-  }
-
-  clearLog(): void {
-    this.logs = [];
-    this.scrollToBottomSoon();
+    this.requestComposerFocus();
   }
 
   useDeviceLocation(): void {
@@ -303,7 +306,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
         this.matchStartedAt = Date.now();
         this.capture('matched', { mode: this.mode });
         this.pushEntry('system', 'You are matched! Say hi. 👋');
-        this.focusComposer();
+        this.requestComposerFocus();
         break;
 
       case 'partner_disconnected':
@@ -332,7 +335,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
   private pushEntry(role: ChatRole, text: string): void {
     const next = [...this.logs.slice(-48), { role, text, timestamp: new Date() }];
     this.logs = next;
-    this.scrollToBottomSoon();
+    this.requestScrollToBottom();
   }
 
   private teardown(manual = true): void {
@@ -363,16 +366,42 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
     return 'wss://ohmegle.in/chat';
   }
 
-  private scrollToBottomSoon(): void {
-    setTimeout(() => {
-      const el = this.chatFeed?.nativeElement;
-      if (el) {
-        el.scrollTop = el.scrollHeight;
-      }
-    }, 0);
+  private requestScrollToBottom(): void {
+    this.pendingScroll = true;
+  }
+
+  private requestComposerFocus(): void {
+    this.pendingComposerFocus = true;
+  }
+
+  private flushUiQueues(): void {
+    if ((this.pendingScroll || this.logs.length !== this.lastRenderedLogCount) && this.chatFeed?.nativeElement) {
+      this.scrollToBottom();
+    }
+
+    if (this.pendingComposerFocus && this.canChat) {
+      this.focusComposer();
+    }
+  }
+
+  private scrollToBottom(): void {
+    const el = this.chatFeed?.nativeElement;
+    if (!el) {
+      return;
+    }
+
+    el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+    this.lastRenderedLogCount = this.logs.length;
+    this.pendingScroll = false;
   }
 
   private focusComposer(): void {
-    setTimeout(() => this.messageInput?.nativeElement.focus(), 0);
+    const input = this.messageInput?.nativeElement;
+    if (!input) {
+      return;
+    }
+
+    requestAnimationFrame(() => input.focus());
+    this.pendingComposerFocus = false;
   }
 }

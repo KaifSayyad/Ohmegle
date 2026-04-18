@@ -1,10 +1,10 @@
 :root {
-  --bg: #eef1f4;
-  --card: #fcfdff;
-  --border: #d9dde3;
-  --muted: #6b7380;
-  --accent: #1f2d3d;
-  --shadow: 0 12px 36px rgba(12, 26, 39, 0.08);
+  --bg: radial-gradient(circle at 18% 24%, #f6fbff 0%, #eff6ff 42%, #fff4e8 100%);
+  --card: #ffffff;
+  --border: #d6e3f1;
+  --muted: #5d6676;
+  --accent: #0f8b8d;
+  --shadow: 0 16px 46px rgba(15, 105, 130, 0.12);
   --font-body: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
   --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
 }
