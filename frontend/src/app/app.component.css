@@ -34,7 +34,7 @@
 .brand-block {
   display: inline-flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.6rem;
   min-width: 0;
 }
 
@@ -55,19 +55,6 @@
   height: 42px;
   object-fit: cover;
   border-radius: 10px;
-}
-
-.brand-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-}
-
-.brand-title {
-  font-size: 1.2rem;
-  font-weight: 800;
-  letter-spacing: 0.01em;
-  color: #0f1c2f;
 }
 
 .about-link {
@@ -318,6 +305,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+  overflow: visible;
 }
 
 .bubble.latest {
@@ -380,8 +368,8 @@
   color: #8c3c18;
 }
 
-.bubble.latest.partner::after,
-.bubble.latest.you::after {
+.bubble.with-tail.partner::after,
+.bubble.with-tail.you::after {
   content: '';
   position: absolute;
   width: 16px;
@@ -391,16 +379,16 @@
   z-index: 0;
 }
 
-.bubble.latest.partner::after {
-  left: -12px;
+.bubble.with-tail.partner::after {
+  left: -10px;
   background: #f4f9ff;
   border-left: 1px solid #d3e6f6;
   border-bottom: 1px solid #d3e6f6;
   box-shadow: -4px 8px 20px rgba(12, 74, 109, 0.08);
 }
 
-.bubble.latest.you::after {
-  right: -12px;
+.bubble.with-tail.you::after {
+  right: -10px;
   background: linear-gradient(135deg, #0f8b8d, #0b6374);
   border-right: 1px solid #0e7080;
   border-bottom: 1px solid #0e7080;

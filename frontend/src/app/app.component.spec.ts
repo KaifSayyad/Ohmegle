@@ -20,10 +20,12 @@ describe('AppComponent', () => {
     expect(app.title).toEqual('Ohmegle!');
   });
 
-  it('should render the logo text', () => {
+  it('should render the logo', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.brand-title')?.textContent).toContain('Ohmegle');
+    const logo = compiled.querySelector('.logo-img') as HTMLImageElement | null;
+    expect(logo).toBeTruthy();
+    expect(logo?.getAttribute('alt')).toContain('logo');
   });
 });

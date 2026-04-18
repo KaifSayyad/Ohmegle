@@ -4,9 +4,6 @@
       <div class="logo-mark">
         <img src="favicon.ico" alt="Ohmegle logo" class="logo-img" />
       </div>
-      <div class="brand-text">
-        <span class="brand-title">Ohmegle</span>
-      </div>
     </div>
 
     <div class="topbar-right">
@@ -71,9 +68,17 @@
       </div>
 
       <div #chatFeed class="chat__feed" [class.empty]="logs.length === 0">
-        <div class="bubble" *ngFor="let entry of logs; let isLatest = last" [ngClass]="[entry.role, isLatest ? 'latest' : '']">
+        <div
+          class="bubble"
+          *ngFor="let entry of logs; let idx = index"
+          [ngClass]="[
+            entry.role,
+            isRoleBoundary(idx, entry.role) ? 'with-tail' : '',
+            idx === logs.length - 1 ? 'latest' : ''
+          ]"
+        >
           <p>{{ entry.text }}</p>
-          <span class="bubble__time" *ngIf="isLatest">{{ entry.timestamp | date:'shortTime' }}</span>
+          <span class="bubble__time" *ngIf="isRoleBoundary(idx, entry.role)">{{ entry.timestamp | date:'shortTime' }}</span>
         </div>
         <div *ngIf="logs.length === 0" class="empty-state">
           <p>Hop into the queue and watch the updates drop in here.</p>
