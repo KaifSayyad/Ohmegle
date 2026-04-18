@@ -96,16 +96,36 @@
 
       <div #chatFeed class="chat__feed" [class.empty]="logs.length === 0">
         <div
-          class="bubble"
+          class="chat w-full"
           *ngFor="let entry of logs; let idx = index"
-          [ngClass]="[
-            entry.role,
-            isRoleBoundary(idx, entry.role) ? 'with-tail' : '',
-            idx === logs.length - 1 ? 'latest' : ''
-          ]"
+          [ngClass]="{
+            'chat-end justify-end': entry.role === 'you',
+            'chat-start': entry.role !== 'you',
+            'justify-center': entry.role === 'system'
+          }"
         >
-          <p>{{ entry.text }}</p>
-          <span class="bubble__time" *ngIf="isRoleBoundary(idx, entry.role)">{{ entry.timestamp | date:'shortTime' }}</span>
+          <div
+            class="chat-bubble flex flex-col gap-1"
+            [ngClass]="{
+              'chat-bubble-primary text-emerald-50 max-w-[50%] items-end text-right': entry.role === 'you',
+              'chat-bubble-info text-slate-900 bg-sky-50 max-w-[50%]': entry.role === 'partner',
+              'chat-bubble-secondary text-teal-900 max-w-[80%] text-center mx-auto': entry.role === 'system',
+              'chat-bubble-warning text-amber-900 max-w-[50%]': entry.role === 'error'
+            }"
+          >
+            <p class="m-0">{{ entry.text }}</p>
+            <span
+              class="bubble__time"
+              *ngIf="isRoleBoundary(idx, entry.role)"
+              [ngClass]="{
+                'ml-auto': entry.role !== 'system',
+                'text-emerald-50/80': entry.role === 'you',
+                'text-teal-900 mx-auto': entry.role === 'system',
+                'text-amber-800': entry.role === 'error'
+              }"
+              >{{ entry.timestamp | date:'shortTime' }}</span
+            >
+          </div>
         </div>
         <div *ngIf="logs.length === 0" class="empty-state">
           <p>Hop into the queue and watch the updates drop in here.</p>
