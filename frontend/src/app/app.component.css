@@ -262,7 +262,7 @@
   @apply flex;
 }
 
-.chat {
+.chat-panel {
   @apply flex-1 flex flex-col gap-4 p-5;
   height: clamp(620px, 82vh, 1040px);
 }
@@ -361,7 +361,7 @@
     align-items: flex-start;
   }
 
-  .chat {
+  .chat-panel {
     height: clamp(560px, 78vh, 900px);
   }
 }
@@ -382,7 +382,7 @@
     justify-content: flex-start;
   }
 
-  .chat {
+  .chat-panel {
     height: clamp(560px, 86vh, 980px);
   }
 
