@@ -117,8 +117,6 @@
             <p class="bubble__text">{{ entry.text }}</p>
             <div class="bubble__meta" *ngIf="isRoleBoundary(idx, entry.role)">
               <span class="bubble__time">{{ entry.timestamp | date:'shortTime' }}</span>
-              <span class="bubble__badge" *ngIf="entry.role === 'you'">You</span>
-              <span class="bubble__badge bubble__badge-partner" *ngIf="entry.role === 'partner'">Partner</span>
             </div>
           </div>
         </div>
