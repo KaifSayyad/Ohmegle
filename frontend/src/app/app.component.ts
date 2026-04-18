@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, inject, OnDestroy, OnInit, ViewChild, AfterViewInit, AfterViewChecked } from '@angular/core';
+import { Component, ElementRef, inject, OnDestroy, OnInit, ViewChild, AfterViewInit, AfterViewChecked, HostListener } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { PostHogService } from './services/posthog.service';
 import { environment } from '../environments/environment';
@@ -38,6 +38,8 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
 
   @ViewChild('chatFeed') chatFeed?: ElementRef<HTMLDivElement>;
   @ViewChild('messageInput') messageInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('modePopover') modePopover?: ElementRef<HTMLDivElement>;
+  @ViewChild('modeTrigger') modeTrigger?: ElementRef<HTMLButtonElement>;
 
   private readonly posthogService = inject(PostHogService);
 
@@ -178,8 +180,13 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
     this.matchStartedAt = null;
   }
 
-  openModeDialog(): void {
+  toggleModeDialog(event?: Event): void {
+    event?.stopPropagation();
     if (this.status === 'connecting' || this.isConnected) {
+      return;
+    }
+    if (this.modeDialogOpen) {
+      this.closeModeDialog();
       return;
     }
     this.modeSelection = this.mode;
@@ -188,6 +195,25 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
 
   closeModeDialog(): void {
     this.modeDialogOpen = false;
+  }
+
+  @HostListener('document:click', ['$event'])
+  handleDocumentClick(event: MouseEvent): void {
+    if (!this.modeDialogOpen) {
+      return;
+    }
+
+    const target = event.target as Node | null;
+    if (!target) {
+      this.closeModeDialog();
+      return;
+    }
+
+    if (this.modePopover?.nativeElement.contains(target) || this.modeTrigger?.nativeElement.contains(target)) {
+      return;
+    }
+
+    this.closeModeDialog();
   }
 
   confirmModeSelection(): void {
