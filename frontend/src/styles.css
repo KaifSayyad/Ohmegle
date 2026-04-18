@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 :root {
   --bg: radial-gradient(circle at 18% 24%, #f6fbff 0%, #eff6ff 42%, #fff4e8 100%);
   --card: #ffffff;
