@@ -24,6 +24,6 @@ describe('AppComponent', () => {
     const fixture = TestBed.createComponent(AppComponent);
     fixture.detectChanges();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('.logo-badge')?.textContent).toContain('Ohmegle!');
+    expect(compiled.querySelector('.brand-title')?.textContent).toContain('Ohmegle');
   });
 });
