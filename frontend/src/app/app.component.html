@@ -87,7 +87,7 @@
   </header>
 
   <main class="chat-shell">
-    <section class="chat card">
+    <section class="chat-panel card">
       <div class="chat__head">
         <div>
           <p class="eyebrow">Live chat</p>
@@ -107,10 +107,11 @@
           <div
             class="chat-bubble flex flex-col gap-1"
             [ngClass]="{
-              'chat-bubble-primary text-emerald-50 max-w-[50%] items-end text-right': entry.role === 'you',
-              'chat-bubble-info text-slate-900 bg-sky-50 max-w-[50%]': entry.role === 'partner',
-              'chat-bubble-secondary text-teal-900 max-w-[80%] text-center mx-auto': entry.role === 'system',
-              'chat-bubble-warning text-amber-900 max-w-[50%]': entry.role === 'error'
+              'bg-gradient-to-br from-teal-700 to-teal-600 text-emerald-50 border border-teal-800/60 shadow-lg max-w-[50%] items-end text-right':
+                entry.role === 'you',
+              'bg-white text-slate-900 border border-sky-200 shadow-sm max-w-[50%]': entry.role === 'partner',
+              'bg-emerald-50 text-teal-900 border border-emerald-100 max-w-[80%] text-center mx-auto': entry.role === 'system',
+              'bg-amber-50 text-amber-900 border border-amber-200 max-w-[50%]': entry.role === 'error'
             }"
           >
             <p class="m-0">{{ entry.text }}</p>
