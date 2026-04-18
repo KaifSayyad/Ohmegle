@@ -39,29 +39,22 @@
 }
 
 .logo-mark {
-  position: relative;
   width: 52px;
   height: 52px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #0b7c8c, #12b09b);
-  color: #f3fffd;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, #eef7fb, #e7f0ff);
   display: grid;
   place-items: center;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  box-shadow: 0 10px 26px rgba(12, 114, 121, 0.28);
+  box-shadow: 0 10px 26px rgba(12, 114, 121, 0.18);
+  overflow: hidden;
 }
 
-.logo-ring {
-  position: absolute;
-  inset: 8px;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.logo-glyph {
-  font-size: 0.9rem;
+.logo-img {
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  border-radius: 10px;
 }
 
 .brand-text {
@@ -314,13 +307,21 @@
 }
 
 .bubble {
+  position: relative;
   max-width: 76%;
-  padding: 0.9rem 1rem;
+  padding: 0.95rem 1rem;
   border-radius: 18px;
   border: 1px solid #d4e6f3;
   background: #ffffff;
   box-shadow: 0 12px 34px rgba(12, 74, 109, 0.06);
   align-self: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.bubble.latest {
+  box-shadow: 0 14px 38px rgba(12, 74, 109, 0.12);
 }
 
 .bubble.system {
@@ -352,39 +353,58 @@
   color: #8c3c18;
 }
 
-.bubble__meta {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.9rem;
-  color: #607080;
-  margin-bottom: 0.4rem;
-}
-
-.bubble.system .bubble__meta {
-  justify-content: center;
-  color: #2c5d68;
-}
-
-.bubble.you .bubble__meta {
-  color: rgba(233, 238, 245, 0.85);
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-.bubble.partner .bubble__meta {
-  color: #2f4c5a;
-}
-
-.bubble__role {
-  font-weight: 800;
-  color: inherit;
-}
-
 .bubble p {
   margin: 0;
   color: inherit;
   line-height: 1.5;
   font-size: 1rem;
+}
+
+.bubble__time {
+  margin-left: auto;
+  font-size: 0.78rem;
+  color: #6b7a8e;
+  letter-spacing: 0.01em;
+}
+
+.bubble.you .bubble__time {
+  color: rgba(233, 245, 249, 0.82);
+}
+
+.bubble.system .bubble__time {
+  margin: 0 auto;
+  color: #2c5d68;
+}
+
+.bubble.error .bubble__time {
+  color: #8c3c18;
+}
+
+.bubble.latest.partner::after,
+.bubble.latest.you::after {
+  content: '';
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  bottom: 14px;
+  transform: rotate(45deg);
+  z-index: 0;
+}
+
+.bubble.latest.partner::after {
+  left: -12px;
+  background: #f4f9ff;
+  border-left: 1px solid #d3e6f6;
+  border-bottom: 1px solid #d3e6f6;
+  box-shadow: -4px 8px 20px rgba(12, 74, 109, 0.08);
+}
+
+.bubble.latest.you::after {
+  right: -12px;
+  background: linear-gradient(135deg, #0f8b8d, #0b6374);
+  border-right: 1px solid #0e7080;
+  border-bottom: 1px solid #0e7080;
+  box-shadow: 6px 10px 20px rgba(12, 74, 109, 0.16);
 }
 
 .empty-state {

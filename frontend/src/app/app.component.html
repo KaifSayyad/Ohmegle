@@ -2,8 +2,7 @@
   <header class="topbar card">
     <div class="brand-block">
       <div class="logo-mark">
-        <span class="logo-glyph">Oh</span>
-        <span class="logo-ring"></span>
+        <img src="favicon.ico" alt="Ohmegle logo" class="logo-img" />
       </div>
       <div class="brand-text">
         <span class="brand-title">Ohmegle</span>
@@ -72,17 +71,9 @@
       </div>
 
       <div #chatFeed class="chat__feed" [class.empty]="logs.length === 0">
-        <div class="bubble" *ngFor="let entry of logs" [ngClass]="entry.role">
-          <ng-container [ngSwitch]="entry.role">
-            <div class="bubble__meta" *ngSwitchCase="'system'">
-              <span class="bubble__time">{{ entry.timestamp | date:'shortTime' }}</span>
-            </div>
-            <div class="bubble__meta" *ngSwitchDefault>
-              <span class="bubble__role">{{ entry.role === 'you' ? 'You' : 'Partner' }}</span>
-              <span class="bubble__time">{{ entry.timestamp | date:'shortTime' }}</span>
-            </div>
-          </ng-container>
+        <div class="bubble" *ngFor="let entry of logs; let isLatest = last" [ngClass]="[entry.role, isLatest ? 'latest' : '']">
           <p>{{ entry.text }}</p>
+          <span class="bubble__time" *ngIf="isLatest">{{ entry.timestamp | date:'shortTime' }}</span>
         </div>
         <div *ngIf="logs.length === 0" class="empty-state">
           <p>Hop into the queue and watch the updates drop in here.</p>
