@@ -6,45 +6,51 @@
       </div>
     </div>
 
-    <div class="topbar-right">
-      <div class="mode-chip">
-        <span class="chip-label">Queue</span>
-        <label class="pill">
-          <input type="radio" name="mode" value="global" [(ngModel)]="mode" />
-          <span>Global</span>
-        </label>
-        <label class="pill">
-          <input type="radio" name="mode" value="proximity" [(ngModel)]="mode" />
-          <span>Proximity</span>
-        </label>
-      </div>
-
-      <div class="status-card">
-        <span class="status-dot" [ngClass]="statusTone"></span>
-        <div class="status-copy">
-          <span class="status-eyebrow">Status</span>
-          <span class="status-label">{{ statusLabel }}</span>
-          <small class="status-sub">{{ mode === 'global' ? 'Low-key worldwide match' : 'Nearby 1° bubble' }}</small>
-        </div>
-      </div>
-
-      <div class="top-actions">
-        <button class="btn primary" (click)="connect()" [disabled]="status === 'connecting' || isConnected">
-          {{ status === 'connecting' ? 'Connecting…' : 'Go online' }}
-        </button>
-        <button class="btn ghost" (click)="disconnect()" [disabled]="status === 'offline'">Disconnect</button>
-        <button class="btn subtle" (click)="nextPartner()" [disabled]="!isConnected">Next</button>
-        <a class="about-link subtle" href="/about.html">About</a>
-      </div>
+    <div class="top-actions">
+      <button class="btn primary" (click)="openModeDialog()" [disabled]="status === 'connecting' || isConnected">
+        {{ status === 'connecting' ? 'Connecting…' : 'Go online' }}
+      </button>
+      <button class="btn ghost" (click)="disconnect()" [disabled]="status === 'offline'">Disconnect</button>
+      <button class="btn subtle" (click)="nextPartner()" [disabled]="!isConnected">Next</button>
+      <span class="status-indicator" [ngClass]="statusTone" [title]="statusTitle" [attr.aria-label]="statusTitle"></span>
     </div>
   </header>
 
-  <section class="control-rail card">
-    <div class="inline-label">
-      <span class="eyebrow">Queue style</span>
-      <span class="muted">Global reach or nearby vibes—switch anytime.</span>
+  <div class="dialog-backdrop" *ngIf="modeDialogOpen" (click)="closeModeDialog()"></div>
+  <section class="mode-dialog card" *ngIf="modeDialogOpen" (click)="$event.stopPropagation()">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">Queue style</p>
+        <h2>Pick how you want to connect</h2>
+      </div>
+      <button class="icon-btn" type="button" (click)="closeModeDialog()" aria-label="Close queue selection">×</button>
     </div>
-    <div class="location-row" *ngIf="mode === 'proximity'">
+
+    <div class="mode-options">
+      <label class="mode-option" [class.active]="modeSelection === 'global'">
+        <input type="radio" name="modeSelection" value="global" [checked]="modeSelection === 'global'" (change)="modeSelection = 'global'" />
+        <div>
+          <p class="option-title">Global</p>
+          <small>Cast a wide net and match anyone.</small>
+        </div>
+      </label>
+
+      <label class="mode-option" [class.active]="modeSelection === 'proximity'">
+        <input
+          type="radio"
+          name="modeSelection"
+          value="proximity"
+          [checked]="modeSelection === 'proximity'"
+          (change)="modeSelection = 'proximity'"
+        />
+        <div>
+          <p class="option-title">Proximity</p>
+          <small>Stay local within a 1° bubble.</small>
+        </div>
+      </label>
+    </div>
+
+    <div class="location-row" *ngIf="modeSelection === 'proximity'">
       <label>
         <span class="muted tiny">Latitude</span>
         <input type="number" step="0.00001" [(ngModel)]="lat" />
@@ -55,6 +61,13 @@
       </label>
       <button class="link" type="button" (click)="useDeviceLocation()" [disabled]="locationBusy">
         {{ locationBusy ? 'Locating…' : 'Use device location' }}
+      </button>
+    </div>
+
+    <div class="dialog-actions">
+      <button class="btn ghost" type="button" (click)="closeModeDialog()">Cancel</button>
+      <button class="btn primary" type="button" (click)="confirmModeSelection()" [disabled]="status === 'connecting'">
+        Continue
       </button>
     </div>
   </section>
