@@ -101,6 +101,11 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
     return !!this.ws && this.ws.readyState === WebSocket.OPEN;
   }
 
+  isRoleBoundary(index: number, role: ChatRole): boolean {
+    const next = this.logs[index + 1];
+    return !next || next.role !== role;
+  }
+
   private capture(event: string, properties: Record<string, unknown> = {}): void {
     // PostHog
     this.posthogService.posthog.capture(event, { session_id: this.sessionId, ...properties });
