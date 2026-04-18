@@ -363,30 +363,6 @@
   max-width: 72%;
 }
 
-.bubble-you::after,
-.bubble-partner::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  width: 14px;
-  height: 14px;
-  background: inherit;
-  border: inherit;
-  transform: rotate(8deg);
-  clip-path: polygon(0 0, 100% 0, 0 100%);
-}
-
-.bubble-you::after {
-  right: -7px;
-  box-shadow: 2px 4px 6px rgba(37, 94, 48, 0.12);
-}
-
-.bubble-partner::after {
-  left: -7px;
-  transform: scaleX(-1) rotate(8deg);
-  box-shadow: -2px 4px 6px rgba(14, 25, 41, 0.08);
-}
-
 .bubble__meta {
   display: flex;
   align-items: center;
@@ -413,26 +389,6 @@
   align-items: center;
   gap: 0.25rem;
   opacity: 0.85;
-}
-
-.bubble__badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.15rem 0.55rem;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 139, 141, 0.16);
-  background: rgba(15, 139, 141, 0.12);
-  color: #0f3d4c;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.bubble__badge-partner {
-  background: rgba(12, 92, 173, 0.12);
-  border-color: rgba(12, 92, 173, 0.18);
-  color: #0e2749;
 }
 
 .empty-state {
