@@ -96,36 +96,30 @@
 
       <div #chatFeed class="chat__feed" [class.empty]="logs.length === 0">
         <div
-          class="chat w-full"
+          class="chat-row"
           *ngFor="let entry of logs; let idx = index"
           [ngClass]="{
-            'chat-end justify-end': entry.role === 'you',
-            'chat-start': entry.role !== 'you',
-            'justify-center': entry.role === 'system'
+            'chat-row--you': entry.role === 'you',
+            'chat-row--partner': entry.role === 'partner',
+            'chat-row--system': entry.role === 'system',
+            'chat-row--error': entry.role === 'error'
           }"
         >
           <div
-            class="chat-bubble flex flex-col gap-1"
+            class="chat-bubble"
             [ngClass]="{
-              'bg-gradient-to-br from-teal-700 to-teal-600 text-emerald-50 border border-teal-800/60 shadow-lg max-w-[50%] items-end text-right':
-                entry.role === 'you',
-              'bg-white text-slate-900 border border-sky-200 shadow-sm max-w-[50%]': entry.role === 'partner',
-              'bg-emerald-50 text-teal-900 border border-emerald-100 max-w-[80%] text-center mx-auto': entry.role === 'system',
-              'bg-amber-50 text-amber-900 border border-amber-200 max-w-[50%]': entry.role === 'error'
+              'bubble-you': entry.role === 'you',
+              'bubble-partner': entry.role === 'partner',
+              'bubble-system': entry.role === 'system',
+              'bubble-error': entry.role === 'error'
             }"
           >
-            <p class="m-0">{{ entry.text }}</p>
-            <span
-              class="bubble__time"
-              *ngIf="isRoleBoundary(idx, entry.role)"
-              [ngClass]="{
-                'ml-auto': entry.role !== 'system',
-                'text-emerald-50/80': entry.role === 'you',
-                'text-teal-900 mx-auto': entry.role === 'system',
-                'text-amber-800': entry.role === 'error'
-              }"
-              >{{ entry.timestamp | date:'shortTime' }}</span
-            >
+            <p class="bubble__text">{{ entry.text }}</p>
+            <div class="bubble__meta" *ngIf="isRoleBoundary(idx, entry.role)">
+              <span class="bubble__time">{{ entry.timestamp | date:'shortTime' }}</span>
+              <span class="bubble__badge" *ngIf="entry.role === 'you'">You</span>
+              <span class="bubble__badge bubble__badge-partner" *ngIf="entry.role === 'partner'">Partner</span>
+            </div>
           </div>
         </div>
         <div *ngIf="logs.length === 0" class="empty-state">
