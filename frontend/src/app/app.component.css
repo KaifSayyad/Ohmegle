@@ -554,13 +554,13 @@
 
   .mode-popover {
     width: min(95vw, 520px);
-    left: 0;
-    right: auto;
+    left: auto;
+    right: 0;
   }
 
   .mode-popover::before {
-    right: auto;
-    left: 32px;
+    right: 18px;
+    left: auto;
   }
 
   .dialog-actions {
