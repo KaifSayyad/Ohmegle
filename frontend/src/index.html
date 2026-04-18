@@ -10,6 +10,42 @@
   <link rel="icon" type="image/x-icon" href="favicon.ico">
   <meta name="google-adsense-account" content="">
   <meta name="ga-measurement-id" content="">
+  <!-- Open Graph Meta Tags -->
+  <meta property="og:title" content="Ohmegle · Geo-smart stranger chat">
+  <meta property="og:description" content="Ohmegle is a proximity-aware WebSocket chat. Meet strangers instantly with optional geo matching and zero account setup.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://ohmegle.in/">
+  <meta property="og:image" content="https://ohmegle.in/assets/og-image.png">
+
+  <!-- Twitter Card Meta Tags -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ohmegle · Geo-smart stranger chat">
+  <meta name="twitter:description" content="Ohmegle is a proximity-aware WebSocket chat. Meet strangers instantly with optional geo matching and zero account setup.">
+  <meta name="twitter:image" content="https://ohmegle.in/assets/og-image.png">
+
+  <!-- Schema.org JSON-LD -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "url": "https://ohmegle.in/",
+    "name": "Ohmegle",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://ohmegle.in/?q={search_term_string}",
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "Ohmegle",
+    "url": "https://ohmegle.in/",
+    "logo": "https://ohmegle.in/favicon.ico"
+  }
+  </script>
   <script src="env.js"></script>
   <script id="adsense-loader" async crossorigin="anonymous"></script>
   <script>
@@ -77,6 +113,11 @@
   </script>
 </head>
 <body>
+  <h1 style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden;">Ohmegle: Geo-smart stranger chat</h1>
   <app-root></app-root>
+  <!--
+    To improve image SEO, ensure all <img> tags in your Angular components/templates include descriptive alt attributes, e.g.:
+    <img src="..." alt="Chat interface screenshot of Ohmegle app">
+  -->
 </body>
 </html>
