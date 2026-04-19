@@ -1,143 +1,31 @@
 <div class="page">
-  <header class="topbar card">
-    <div class="brand-block">
-      <div class="logo-mark">
-        <img src="favicon.ico" alt="Ohmegle logo" class="logo-img" />
-      </div>
-    </div>
-
-    <div class="top-actions">
-      <div class="primary-action">
-        <button
-          #modeTrigger
-          class="btn primary"
-          (click)="toggleModeDialog($event)"
-          [disabled]="status === 'connecting' || isConnected"
-          [attr.aria-expanded]="modeDialogOpen"
-          aria-controls="mode-popover"
-        >
-          {{ status === 'connecting' ? 'Connecting…' : 'Go online' }}
-        </button>
-
-        <section
-          #modePopover
-          id="mode-popover"
-          class="mode-popover card"
-          *ngIf="modeDialogOpen"
-          (click)="$event.stopPropagation()"
-        >
-          <div class="dialog-head">
-            <div>
-              <p class="eyebrow">Queue style</p>
-              <h2>Pick how you want to connect</h2>
-            </div>
-            <button class="icon-btn" type="button" (click)="closeModeDialog()" aria-label="Close queue selection">×</button>
-          </div>
-
-          <div class="mode-options">
-            <label class="mode-option" [class.active]="modeSelection === 'global'">
-              <input type="radio" name="modeSelection" value="global" [checked]="modeSelection === 'global'" (change)="modeSelection = 'global'" />
-              <div>
-                <p class="option-title">Global</p>
-                <small>Cast a wide net and match anyone.</small>
-              </div>
-            </label>
-
-            <label class="mode-option" [class.active]="modeSelection === 'proximity'">
-              <input
-                type="radio"
-                name="modeSelection"
-                value="proximity"
-                [checked]="modeSelection === 'proximity'"
-                (change)="modeSelection = 'proximity'"
-              />
-              <div>
-                <p class="option-title">Proximity</p>
-                <small>Stay local within a 1° bubble.</small>
-              </div>
-            </label>
-          </div>
-
-          <div class="location-row" *ngIf="modeSelection === 'proximity'">
-            <label>
-              <span class="muted tiny">Latitude</span>
-              <input type="number" step="0.00001" [(ngModel)]="lat" />
-            </label>
-            <label>
-              <span class="muted tiny">Longitude</span>
-              <input type="number" step="0.00001" [(ngModel)]="lon" />
-            </label>
-            <button class="link" type="button" (click)="useDeviceLocation()" [disabled]="locationBusy">
-              {{ locationBusy ? 'Locating…' : 'Use device location' }}
-            </button>
-          </div>
-
-          <div class="dialog-actions">
-            <button class="btn ghost" type="button" (click)="closeModeDialog()">Cancel</button>
-            <button class="btn primary" type="button" (click)="confirmModeSelection()" [disabled]="status === 'connecting'">
-              Continue
-            </button>
-          </div>
-        </section>
-      </div>
-      <button class="btn ghost" (click)="disconnect()" [disabled]="status === 'offline'">Disconnect</button>
-      <button class="btn subtle" (click)="nextPartner()" [disabled]="!isConnected">Next</button>
-      <span class="status-indicator" [ngClass]="statusTone" [title]="statusTitle" [attr.aria-label]="statusTitle"></span>
-    </div>
-  </header>
+  <app-topbar
+    [status]="status"
+    [statusTone]="statusTone"
+    [statusTitle]="statusTitle"
+    [isConnected]="isConnected"
+    [mode]="mode"
+    [lat]="lat"
+    [lon]="lon"
+    [locationBusy]="locationBusy"
+    [modeDialogOpen]="modeDialogOpen"
+    (modeDialogOpenChange)="handleModeDialogChange($event)"
+    (connectRequested)="handleModeConfirm($event)"
+    (disconnectRequested)="disconnect()"
+    (nextRequested)="nextPartner()"
+    (latChange)="lat = $event"
+    (lonChange)="lon = $event"
+    (useLocationRequested)="useDeviceLocation()"
+  ></app-topbar>
 
   <main class="chat-shell">
-    <section class="chat-panel card">
-      <div class="chat__head">
-        <div>
-          <p class="eyebrow">Live chat</p>
-        </div>
-      </div>
-
-      <div #chatFeed class="chat__feed" [class.empty]="logs.length === 0">
-        <div
-          class="chat-row"
-          *ngFor="let entry of logs; let idx = index"
-          [ngClass]="{
-            'chat-row--you': entry.role === 'you',
-            'chat-row--partner': entry.role === 'partner',
-            'chat-row--system': entry.role === 'system',
-            'chat-row--error': entry.role === 'error'
-          }"
-        >
-          <div
-            class="chat-bubble"
-            [ngClass]="{
-              'bubble-you': entry.role === 'you',
-              'bubble-partner': entry.role === 'partner',
-              'bubble-system': entry.role === 'system',
-              'bubble-error': entry.role === 'error'
-            }"
-          >
-            <p class="bubble__text">{{ entry.text }}</p>
-            <div class="bubble__meta" *ngIf="isRoleBoundary(idx, entry.role)">
-              <span class="bubble__time">{{ entry.timestamp | date:'shortTime' }}</span>
-            </div>
-          </div>
-        </div>
-        <div *ngIf="logs.length === 0" class="empty-state">
-          <p>Hop into the queue and watch the updates drop in here.</p>
-        </div>
-      </div>
-
-      <div class="composer">
-        <input
-          #messageInput
-          type="text"
-          name="message"
-          placeholder="Type to your partner…"
-          [(ngModel)]="messageText"
-          [disabled]="!canChat"
-          (keydown.enter)="sendMessage()"
-        />
-        <button class="btn primary" type="button" (click)="sendMessage()" [disabled]="!canChat || !messageText.trim()">Send</button>
-      </div>
-    </section>
+    <app-chat-panel
+      [logs]="logs"
+      [canChat]="canChat"
+      [messageText]="messageText"
+      (messageTextChange)="messageText = $event"
+      (send)="sendMessage()"
+    ></app-chat-panel>
   </main>
 
   <div class="callout warn" *ngIf="connectionError">

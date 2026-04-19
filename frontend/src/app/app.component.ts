@@ -1,31 +1,22 @@
 import { CommonModule } from '@angular/common';
-import { Component, ElementRef, inject, OnDestroy, OnInit, ViewChild, AfterViewInit, AfterViewChecked, HostListener } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { AfterViewInit, Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
+import { ChatPanelComponent } from './components/chat-panel/chat-panel.component';
+import { TopbarComponent } from './components/topbar/topbar.component';
+import { ChatEntry, ChatRole, ConnectionState } from './models/chat.types';
 import { PostHogService } from './services/posthog.service';
 import { environment } from '../environments/environment';
-
-type ConnectionState = 'offline' | 'connecting' | 'queued' | 'matched';
-
-type ChatRole = 'system' | 'you' | 'partner' | 'error';
-
-interface ChatEntry {
-  role: ChatRole;
-  text: string;
-  timestamp: Date;
-}
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, TopbarComponent, ChatPanelComponent],
   templateUrl: './app.component.html',
   styleUrl: './app.component.css'
 })
-export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterViewChecked {
+export class AppComponent implements OnInit, OnDestroy, AfterViewInit {
   title = 'Ohmegle!';
   serverUrl = this.buildDefaultUrl();
   mode: 'global' | 'proximity' = 'global';
-  modeSelection: 'global' | 'proximity' = 'global';
   modeDialogOpen = false;
   lat = 19.076;
   lon = 72.877;
@@ -36,19 +27,13 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
   locationBusy = false;
   logs: ChatEntry[] = [];
 
-  @ViewChild('chatFeed') chatFeed?: ElementRef<HTMLDivElement>;
-  @ViewChild('messageInput') messageInput?: ElementRef<HTMLInputElement>;
-  @ViewChild('modePopover') modePopover?: ElementRef<HTMLDivElement>;
-  @ViewChild('modeTrigger') modeTrigger?: ElementRef<HTMLButtonElement>;
+  @ViewChild(ChatPanelComponent) chatPanel?: ChatPanelComponent;
 
   private readonly posthogService = inject(PostHogService);
 
   private ws?: WebSocket;
   private sessionId: string = typeof crypto?.randomUUID === 'function' ? crypto.randomUUID() : Math.random().toString(36).slice(2);
   private matchStartedAt: number | null = null;
-  private lastRenderedLogCount = 0;
-  private pendingScroll = true;
-  private pendingComposerFocus = true;
 
   ngOnInit(): void {
     this.posthogService.init(environment.posthogKey, {
@@ -63,12 +48,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
   }
 
   ngAfterViewInit(): void {
-    this.requestScrollToBottom();
-    this.flushUiQueues();
-  }
-
-  ngAfterViewChecked(): void {
-    this.flushUiQueues();
+    this.chatPanel?.requestScrollToBottom();
   }
 
   ngOnDestroy(): void {
@@ -113,11 +93,6 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
 
   get isConnected(): boolean {
     return !!this.ws && this.ws.readyState === WebSocket.OPEN;
-  }
-
-  isRoleBoundary(index: number, role: ChatRole): boolean {
-    const next = this.logs[index + 1];
-    return !next || next.role !== role;
   }
 
   private capture(event: string, properties: Record<string, unknown> = {}): void {
@@ -180,44 +155,21 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
     this.matchStartedAt = null;
   }
 
-  toggleModeDialog(event?: Event): void {
-    event?.stopPropagation();
+  handleModeDialogChange(open: boolean): void {
     if (this.status === 'connecting' || this.isConnected) {
+      this.modeDialogOpen = false;
       return;
     }
-    if (this.modeDialogOpen) {
-      this.closeModeDialog();
-      return;
+    if (open) {
+      this.connectionError = '';
     }
-    this.modeSelection = this.mode;
-    this.modeDialogOpen = true;
+    this.modeDialogOpen = open;
   }
 
-  closeModeDialog(): void {
-    this.modeDialogOpen = false;
-  }
-
-  @HostListener('document:click', ['$event'])
-  handleDocumentClick(event: MouseEvent): void {
-    if (!this.modeDialogOpen) {
-      return;
-    }
-
-    const target = event.target as Node | null;
-    if (!target) {
-      this.closeModeDialog();
-      return;
-    }
-
-    if (this.modePopover?.nativeElement.contains(target) || this.modeTrigger?.nativeElement.contains(target)) {
-      return;
-    }
-
-    this.closeModeDialog();
-  }
-
-  confirmModeSelection(): void {
-    this.mode = this.modeSelection;
+  handleModeConfirm(selection: { mode: 'global' | 'proximity'; lat: number; lon: number }): void {
+    this.mode = selection.mode;
+    this.lat = selection.lat;
+    this.lon = selection.lon;
     this.connectionError = '';
     this.connect();
     if (!this.connectionError) {
@@ -322,7 +274,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
     this.pushEntry('you', text);
     this.capture('message_sent', { length: text.length, mode: this.mode });
     this.messageText = '';
-    this.requestComposerFocus();
+    this.chatPanel?.requestComposerFocus();
   }
 
   useDeviceLocation(): void {
@@ -370,7 +322,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
         this.matchStartedAt = Date.now();
         this.capture('matched', { mode: this.mode });
         this.pushEntry('system', 'You are matched! Say hi. 👋');
-        this.requestComposerFocus();
+        this.chatPanel?.requestComposerFocus();
         break;
 
       case 'partner_disconnected':
@@ -399,7 +351,7 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
   private pushEntry(role: ChatRole, text: string): void {
     const next = [...this.logs.slice(-48), { role, text, timestamp: new Date() }];
     this.logs = next;
-    this.requestScrollToBottom();
+    this.chatPanel?.requestScrollToBottom();
   }
 
   private teardown(manual = true): void {
@@ -430,45 +382,4 @@ export class AppComponent implements OnInit, OnDestroy, AfterViewInit, AfterView
     return 'wss://ohmegle.in/chat';
   }
 
-  private requestScrollToBottom(): void {
-    this.pendingScroll = true;
-  }
-
-  private requestComposerFocus(): void {
-    this.pendingComposerFocus = true;
-  }
-
-  private flushUiQueues(): void {
-    if ((this.pendingScroll || this.logs.length !== this.lastRenderedLogCount) && this.chatFeed?.nativeElement) {
-      this.scrollToBottom();
-    }
-
-    if (this.pendingComposerFocus && this.canChat) {
-      this.focusComposer();
-    }
-  }
-
-  private scrollToBottom(): void {
-    const el = this.chatFeed?.nativeElement;
-    if (!el) {
-      return;
-    }
-
-    requestAnimationFrame(() => {
-      el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
-      this.messageInput?.nativeElement?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-      this.lastRenderedLogCount = this.logs.length;
-      this.pendingScroll = false;
-    });
-  }
-
-  private focusComposer(): void {
-    const input = this.messageInput?.nativeElement;
-    if (!input) {
-      return;
-    }
-
-    requestAnimationFrame(() => input.focus());
-    this.pendingComposerFocus = false;
-  }
 }

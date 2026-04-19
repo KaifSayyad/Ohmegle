@@ -1,0 +1,71 @@
+.chat-bubble {
+  position: relative;
+  max-width: min(78%, 720px);
+  padding: 0.85rem 0.95rem 0.7rem;
+  border-radius: 16px;
+  background: #ffffff;
+  border: 1px solid #dbe2e8;
+  box-shadow: 0 12px 26px rgba(14, 25, 41, 0.08);
+  color: #0f172a;
+}
+
+.bubble__text {
+  margin: 0;
+  line-height: 1.55;
+  word-break: break-word;
+}
+
+.bubble-you {
+  background: #d9fdd3;
+  border-color: #b6e3b0;
+  box-shadow: 0 14px 28px rgba(37, 94, 48, 0.12);
+  color: #0c2f1b;
+}
+
+.bubble-partner {
+  background: #ffffff;
+}
+
+.bubble-system {
+  background: #e8f5f5;
+  border-style: dashed;
+  border-color: #0f8b8d;
+  color: #0f3d4c;
+  text-align: center;
+  max-width: 72%;
+}
+
+.bubble-error {
+  background: #fff1f2;
+  border-color: #fecdd3;
+  color: #9f1239;
+  max-width: 72%;
+}
+
+.bubble__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  justify-content: flex-end;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+  color: #54656f;
+}
+
+.bubble-you .bubble__meta {
+  color: #1f4b2c;
+}
+
+.bubble-system .bubble__meta,
+.bubble-error .bubble__meta {
+  justify-content: center;
+}
+
+.bubble__time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  opacity: 0.85;
+}

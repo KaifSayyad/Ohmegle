@@ -1,1 +1,14 @@
-<p>chat-bubble works!</p>
+<div
+  class="chat-bubble"
+  [ngClass]="{
+    'bubble-you': entry.role === 'you',
+    'bubble-partner': entry.role === 'partner',
+    'bubble-system': entry.role === 'system',
+    'bubble-error': entry.role === 'error'
+  }"
+>
+  <p class="bubble__text">{{ entry.text }}</p>
+  <div class="bubble__meta" *ngIf="showMeta">
+    <span class="bubble__time">{{ entry.timestamp | date: 'shortTime' }}</span>
+  </div>
+</div>

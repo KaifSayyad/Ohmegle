@@ -1,1 +1,38 @@
-<p>chat-panel works!</p>
+<section class="chat-panel card">
+  <div class="chat__head">
+    <p class="eyebrow">Live chat</p>
+  </div>
+
+  <div #chatFeed class="chat__feed" [class.empty]="logs.length === 0">
+    <div
+      class="chat-row"
+      *ngFor="let entry of logs; let idx = index"
+      [ngClass]="{
+        'chat-row--you': entry.role === 'you',
+        'chat-row--partner': entry.role === 'partner',
+        'chat-row--system': entry.role === 'system',
+        'chat-row--error': entry.role === 'error'
+      }"
+    >
+      <app-chat-bubble [entry]="entry" [showMeta]="isRoleBoundary(idx, entry.role)"></app-chat-bubble>
+    </div>
+
+    <div *ngIf="logs.length === 0" class="empty-state">
+      <p>Hop into the queue and watch the updates drop in here.</p>
+    </div>
+  </div>
+
+  <div class="composer">
+    <input
+      #messageInput
+      type="text"
+      name="message"
+      placeholder="Type to your partner…"
+      [ngModel]="messageText"
+      (ngModelChange)="onMessageChange($event)"
+      [disabled]="!canChat"
+      (keydown.enter)="onSend()"
+    />
+    <button class="btn primary" type="button" (click)="onSend()" [disabled]="!canChat || !messageText.trim()">Send</button>
+  </div>
+</section>
