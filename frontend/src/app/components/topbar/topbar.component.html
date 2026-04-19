@@ -1,0 +1,92 @@
+<header class="topbar card">
+  <div class="brand-block">
+    <div class="logo-mark">
+      <img src="favicon.ico" alt="Ohmegle logo" class="logo-img" />
+    </div>
+  </div>
+
+  <div class="top-actions">
+    <div class="primary-action">
+      <button
+        #modeTrigger
+        class="btn primary"
+        (click)="toggleModeDialog($event)"
+        [disabled]="connectDisabled"
+        [attr.aria-expanded]="modeDialogOpen"
+        aria-controls="mode-popover"
+      >
+        {{ status === 'connecting' ? 'Connecting…' : 'Go online' }}
+      </button>
+
+      <section
+        #modePopover
+        id="mode-popover"
+        class="mode-popover card"
+        *ngIf="modeDialogOpen"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="dialog-head">
+          <div>
+            <p class="eyebrow">Queue style</p>
+            <h2 class="dialog-title compact-hide">Pick how you want to connect</h2>
+          </div>
+          <button class="icon-btn" type="button" (click)="closeModeDialog()" aria-label="Close queue selection">×</button>
+        </div>
+
+        <div class="mode-options">
+          <label class="mode-option" [class.active]="modeSelection === 'global'">
+            <input
+              type="radio"
+              name="modeSelection"
+              value="global"
+              [checked]="modeSelection === 'global'"
+              (change)="modeSelection = 'global'"
+            />
+            <div>
+              <p class="option-title">Global</p>
+              <small class="option-copy">Cast a wide net and match anyone.</small>
+            </div>
+          </label>
+
+          <label class="mode-option" [class.active]="modeSelection === 'proximity'">
+            <input
+              type="radio"
+              name="modeSelection"
+              value="proximity"
+              [checked]="modeSelection === 'proximity'"
+              (change)="modeSelection = 'proximity'"
+            />
+            <div>
+              <p class="option-title">Proximity</p>
+              <small class="option-copy">Stay local within a 1° bubble.</small>
+            </div>
+          </label>
+        </div>
+
+        <div class="location-row" *ngIf="modeSelection === 'proximity'">
+          <label>
+            <span class="muted tiny">Latitude</span>
+            <input type="number" step="0.00001" [ngModel]="lat" (ngModelChange)="onLatChange($event)" />
+          </label>
+          <label>
+            <span class="muted tiny">Longitude</span>
+            <input type="number" step="0.00001" [ngModel]="lon" (ngModelChange)="onLonChange($event)" />
+          </label>
+          <button class="link" type="button" (click)="requestLocation()" [disabled]="locationBusy">
+            {{ locationBusy ? 'Locating…' : 'Use device location' }}
+          </button>
+        </div>
+
+        <div class="dialog-actions">
+          <button class="btn ghost" type="button" (click)="closeModeDialog()">Cancel</button>
+          <button class="btn primary" type="button" (click)="confirmSelection()" [disabled]="status === 'connecting'">
+            Continue
+          </button>
+        </div>
+      </section>
+    </div>
+    <button class="btn ghost" (click)="onDisconnect()" [disabled]="status === 'offline'">Disconnect</button>
+    <button class="btn subtle" (click)="onNext()" [disabled]="!isConnected">Next</button>
+    <span class="status-indicator" [ngClass]="statusTone" [title]="statusTitle" [attr.aria-label]="statusTitle"></span>
+  </div>
+</header>

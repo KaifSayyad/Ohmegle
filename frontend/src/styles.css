@@ -34,3 +34,82 @@ button {
 a {
   color: inherit;
 }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 1rem 1.2rem;
+  box-shadow: var(--shadow);
+}
+
+.btn {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 0.75rem 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  background: #ffffff;
+  color: #0f172a;
+  transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.btn.primary {
+  background: linear-gradient(135deg, #0d9488, #0ea5e9);
+  color: #ecfeff;
+  border-color: #0d9488;
+  box-shadow: 0 12px 26px rgba(15, 139, 141, 0.28);
+}
+
+.btn.ghost {
+  background: #ecfeff;
+  color: #0f172a;
+}
+
+.btn.subtle {
+  background: #f0f9ff;
+  color: #0f172a;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn:not(:disabled):active {
+  transform: translateY(1px);
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.8rem;
+  color: #2f5662;
+  margin: 0;
+  font-weight: 700;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.tiny {
+  font-size: 0.9rem;
+}
+
+.link {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-weight: 700;
+  padding: 0.35rem 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.link:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
