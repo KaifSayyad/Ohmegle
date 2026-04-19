@@ -3,8 +3,9 @@
 }
 
 .page {
-  max-width: 1400px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
   padding: 16px 18px 32px;
   display: flex;
   flex-direction: column;
@@ -13,6 +14,7 @@
 
 .chat-shell {
   display: flex;
+  width: 100%;
 }
 
 .callout {

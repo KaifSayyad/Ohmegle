@@ -296,7 +296,9 @@
   }
 
   .mode-popover {
-    width: min(96vw, 520px);
+    width: clamp(240px, 88vw, 420px);
+    max-width: calc(100vw - 18px);
+    min-width: 0;
     left: 50%;
     right: auto;
     transform: translateX(-50%);
